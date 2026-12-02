@@ -1,0 +1,206 @@
+/* Top-of-screen status pill for Koveh Drop. Always dark, like the Dynamic Island.
+   Loader and shimmer follow Beautiful UI's LoadingState (beautifului.dev, MIT). */
+:root {
+  --ink: oklch(0.964 0.002 247.839);
+  --ink-3: oklch(0.541 0.01 264.484);
+  --green: #30d158;
+  --red: #ff453a;
+  --orange: #ff9f0a;
+  --spring: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 4px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  cursor: default;
+  user-select: none;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.pill {
+  display: flex;
+  max-width: 440px;
+  height: 38px;
+  align-items: center;
+  gap: 10px;
+  border-radius: 999px;
+  padding: 0 16px 0 14px;
+  background: rgb(18 18 20 / 0.92);
+  box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 8px 24px rgb(0 0 0 / 0.28), 0 2px 6px rgb(0 0 0 / 0.2);
+  color: var(--ink);
+  opacity: 0;
+  transform: translateY(-14px) scale(0.92);
+  transition: opacity 220ms var(--spring), transform 420ms var(--spring);
+}
+
+.pill.show {
+  opacity: 1;
+  transform: none;
+}
+
+.lead {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+}
+
+.label {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.busy .label {
+  background-image: linear-gradient(90deg, var(--ink-3) 35%, var(--ink) 50%, var(--ink-3) 65%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer-text 1.4s linear infinite;
+}
+
+.detail {
+  flex-shrink: 0;
+  max-width: 180px;
+  overflow: hidden;
+  color: var(--ink-3);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail:empty {
+  display: none;
+}
+
+/* Beautiful UI "Drive" loader: 3x3 grid, chevron wavefront driving right. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 4px);
+  gap: 1.5px;
+}
+
+.grid span {
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--ink);
+  opacity: 0.15;
+  animation: pixel-on 650ms ease-in-out infinite;
+}
+
+/* Recording: a red dot breathing like the macOS mic indicator. */
+.rec-dot {
+  width: 10px;
+  height: 10px;
+  margin: 0 2px;
+  border-radius: 999px;
+  background: var(--red);
+  box-shadow: 0 0 0 0 rgb(255 69 58 / 0.6);
+  animation: rec-pulse 1.6s ease-out infinite;
+}
+
+.rec .label {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes rec-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(255 69 58 / 0.55);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px rgb(255 69 58 / 0);
+  }
+}
+
+.badge {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: 999px;
+  color: #000;
+  animation: pop-in 320ms var(--spring) both;
+}
+
+.badge svg {
+  width: 11px;
+  height: 11px;
+}
+
+.badge-ok {
+  background: var(--green);
+}
+
+.badge-bad {
+  background: var(--red);
+}
+
+.badge-warn {
+  background: var(--orange);
+}
+
+@keyframes pixel-on {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  18%,
+  42% {
+    opacity: 1;
+  }
+  62% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes shimmer-text {
+  from {
+    background-position: 150% center;
+  }
+  to {
+    background-position: -50% center;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-dot,
+  .grid span,
+  .busy .label {
+    animation: none;
+  }
+}

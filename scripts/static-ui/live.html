@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <title>Live transcript</title>
+    <link rel="stylesheet" href="./live.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <span class="dot" id="dot"></span>
+      <span class="title" id="title">Live</span>
+      <span class="status" id="status"></span>
+      <span class="spacer"></span>
+      <button type="button" id="copy-all" data-cuelume-tap>Скопировать всё</button>
+      <button type="button" id="pause" data-cuelume-toggle>Пауза</button>
+      <button type="button" id="stop" data-cuelume-tap>Стоп</button>
+      <button type="button" id="close" class="icon" aria-label="Закрыть панель" title="Закрыть панель (запись продолжится)" data-cuelume-close>✕</button>
+    </header>
+    <main class="body" id="body">
+      <p class="note" id="backfill" hidden></p>
+      <div id="list"></div>
+      <p class="empty" id="empty">Слушаю…</p>
+    </main>
+    <button type="button" class="latest" id="latest" hidden>↓ К последнему</button>
+    <script type="module" src="./live.js"></script>
+  </body>
+</html>

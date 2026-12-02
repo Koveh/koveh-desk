@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Koveh Desk app icon: the resting bot from github.com/Dkrillex/grok-icon (MIT, Jérémy Perret).
+       Stone-50 fills the whole tile. macOS cuts the squircle, so there is no extra frame or shadow.
+       Eyes are holes in the body, so the tile colour shows through. -->
+  <defs>
+    <mask id="eyes">
+      <circle r="100" fill="#fff" />
+      <path d="M-9.3 -11.3A9.3 9.3 0 0 1 0 -20.6L0 -20.6A9.3 9.3 0 0 1 9.3 -11.3L9.3 11.3A9.3 9.3 0 0 1 0 20.6L0 20.6A9.3 9.3 0 0 1 -9.3 11.3Z" transform="matrix(0.87,-0.33,0.45,0.84,21.42,-43.32)" />
+      <path d="M-9.3 -11.3A9.3 9.3 0 0 1 0 -20.6L0 -20.6A9.3 9.3 0 0 1 9.3 -11.3L9.3 11.3A9.3 9.3 0 0 1 0 20.6L0 20.6A9.3 9.3 0 0 1 -9.3 11.3Z" transform="matrix(0.64,-0.06,0.45,0.84,62.98,-53.9)" />
+    </mask>
+  </defs>
+  <rect width="1024" height="1024" fill="#fafaf9" />
+  <g transform="translate(512 512) scale(3.85)">
+    <circle r="100" fill="#0a0a0c" mask="url(#eyes)" />
+  </g>
+</svg>

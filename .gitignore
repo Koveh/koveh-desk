@@ -1,0 +1,17 @@
+node_modules
+dist
+.next
+out
+*.nosync/
+out.icloud-old/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+.DS_Store?
+.env
+.env.*
+!.env.example
+.npm-cache/
+.tmp-smoke/
+src/gaze/vendor/

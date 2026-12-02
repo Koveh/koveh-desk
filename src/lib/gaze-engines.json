@@ -1,0 +1,16 @@
+[
+  {
+    "id": "tfmesh",
+    "title": "TF.js Face Mesh (refine)",
+    "kind": "478 pts + iris, head pose",
+    "hint": "Runs offline from mp-cache. MediaPipe Face Landmarker is the automatic fallback; hands stay on MediaPipe.",
+    "color": "#818cf8"
+  },
+  {
+    "id": "mediapipe",
+    "title": "MediaPipe Face Landmarker",
+    "kind": "478 pts + iris + blink blendshapes, GPU",
+    "hint": "Same runtime as the hand model: usually faster.",
+    "color": "#34d399"
+  }
+]

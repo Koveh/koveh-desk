@@ -1,0 +1,214 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: "Geist-SemiBold";
+  src: url("/fonts/Geist-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  :root {
+    --color-bg-page: 0 0% 100%;
+    --color-bg-sidebar: 40 20% 96%;
+    --color-bg-group: 0 0% 100%;
+    --color-bg-hover: 40 12% 94%;
+    --color-text-primary: 0 0% 15%;
+    --color-text-secondary: 0 1% 48%;
+    --color-accent-solid: 51 64% 92%;
+    --color-accent-on: 0 0% 15%;
+    --color-hairline: 40 8% 86%;
+    --color-fill-tertiary: 40 10% 90%;
+    --color-fill-destructive: 0 72% 50%;
+    --color-on-destructive: 0 0% 100%;
+    --radius-window: 16px;
+    --radius-group: 12px;
+    --radius-control: 8px;
+    --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+
+    --background: var(--color-bg-page);
+    --foreground: var(--color-text-primary);
+    --card: var(--color-bg-group);
+    --card-foreground: var(--color-text-primary);
+    --primary: var(--color-text-primary);
+    --primary-foreground: 0 0% 98%;
+    --secondary: var(--color-bg-hover);
+    --secondary-foreground: var(--color-text-primary);
+    --muted: var(--color-fill-tertiary);
+    --muted-foreground: var(--color-text-secondary);
+    --accent: var(--color-accent-solid);
+    --accent-foreground: var(--color-accent-on);
+    --destructive: var(--color-fill-destructive);
+    --destructive-foreground: var(--color-on-destructive);
+    --border: var(--color-hairline);
+    --input: var(--color-hairline);
+    --ring: 0 0% 15%;
+    --radius: var(--radius-group);
+  }
+
+  .dark {
+    --color-bg-page: 240 6% 10%;
+    --color-bg-sidebar: 240 5% 8%;
+    --color-bg-group: 240 4% 16%;
+    --color-bg-hover: 240 4% 20%;
+    --color-text-primary: 240 8% 96%;
+    --color-text-secondary: 240 5% 64%;
+    --color-accent-solid: 51 64% 92%;
+    --color-accent-on: 0 0% 15%;
+    --color-hairline: 240 5% 22%;
+    --color-fill-tertiary: 240 4% 22%;
+    --color-fill-destructive: 0 58% 48%;
+    --color-on-destructive: 0 0% 98%;
+    --ring: 51 40% 72%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #__next {
+    height: 100%;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-underline-position: from-font;
+    text-decoration-skip-ink: auto;
+  }
+
+  body {
+    display: block;
+    @apply bg-background text-foreground;
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+      "Helvetica Neue", sans-serif;
+  }
+
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .wordmark {
+    font-family: "Geist-SemiBold", ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.03em;
+  }
+
+  .title-large {
+    font-size: 28px;
+    line-height: 1.15;
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .copy-quiet {
+    color: hsl(var(--color-text-secondary));
+    text-wrap: pretty;
+  }
+
+  .hairline {
+    box-shadow: inset 0 0 0 1px hsl(var(--color-hairline));
+  }
+
+  .group-list > * + * {
+    box-shadow: inset 0 1px 0 hsl(var(--color-hairline));
+  }
+
+  .press-scale {
+    transition: transform 200ms ease-out;
+  }
+
+  .switch {
+    position: relative;
+    width: 51px;
+    height: 31px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: hsl(var(--color-fill-tertiary));
+    transition: background-color 200ms var(--ease-out), transform 200ms ease-out;
+  }
+
+  .switch-on {
+    background: hsl(var(--color-accent-solid));
+  }
+
+  .switch-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 27px;
+    height: 27px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.22);
+    transition: transform 280ms var(--ease-out);
+  }
+
+  .switch-on .switch-thumb {
+    transform: translateX(20px);
+  }
+
+  .switch-gooey {
+    filter: contrast(1.15);
+  }
+
+  .switch-gooey .switch-thumb {
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.22), 0 0 0 3px hsl(var(--color-accent-solid) / 0.35);
+  }
+
+  .dropzone {
+    border-radius: calc(var(--radius-group) - 4px);
+    box-shadow: inset 0 0 0 1px hsl(var(--color-hairline));
+  }
+
+  .dropzone-hot {
+    box-shadow: inset 0 0 0 1.5px hsl(var(--color-accent-on) / 0.35);
+    background: hsl(var(--color-accent-solid) / 0.28);
+  }
+}
+
+@media (hover: hover) {
+  .hover-fill:hover {
+    background-color: hsl(var(--color-bg-hover));
+  }
+
+  .switch:hover {
+    filter: brightness(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .press-scale:active {
+    transform: scale(0.97);
+  }
+
+  .switch:active {
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press-scale,
+  .switch,
+  .switch-thumb {
+    transition: none;
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
