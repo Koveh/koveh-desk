@@ -31,6 +31,8 @@ const { ClipHistory } = require("./lib/cliphistory");
 const { GoogleDrive } = require("./lib/gdrive");
 const workspace = require("./lib/workspace");
 const { WorkTools } = require("./lib/worktools");
+const { ScreenTranslator } = require("./lib/screentr");
+const { Prompts } = require("./lib/prompts");
 
 const awake = new AwakeManager();
 const speaker = new Speaker();
@@ -52,6 +54,9 @@ let dock = null;
 let bar = null;
 let clip = null;
 let work = null;
+let screenTr = null;
+let prompts = null;
+let stWindow = null;
 const sysmon = new SystemMonitor();
 const fathom = new FathomMeetings();
 const calendar = new CalendarFeed();
@@ -71,6 +76,40 @@ const background = process.argv.includes("--background");
 function extraPath() {
   const bits = ["/opt/homebrew/bin", "/usr/local/bin", process.env.PATH || ""];
   process.env.PATH = bits.join(":");
+}
+
+// The translated picture: over the whole screen for a screen grab, a window at the mouse for an area.
+function showTranslation(result) {
+  const { screen } = require("electron");
+  if (stWindow && !stWindow.isDestroyed()) stWindow.close();
+  const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  let bounds = display.bounds;
+  if (result.mode !== "screen") {
+    const area = display.workArea;
+    const scale = display.scaleFactor || 2;
+    let w = result.width / scale;
+    let h = result.height / scale;
+    const fit = Math.min(1, (area.width * 0.9) / w, (area.height * 0.9) / h);
+    w = Math.max(240, Math.round(w * fit));
+    h = Math.max(120, Math.round(h * fit));
+    bounds = { x: Math.round(area.x + (area.width - w) / 2), y: Math.round(area.y + (area.height - h) / 2), width: w, height: h };
+  }
+  stWindow = new BrowserWindow({
+    ...bounds,
+    frame: false,
+    resizable: result.mode !== "screen",
+    movable: true,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    hasShadow: result.mode !== "screen",
+    roundedCorners: result.mode !== "screen",
+    enableLargerThanScreen: true,
+    backgroundColor: "#000000",
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  if (result.mode === "screen") stWindow.setAlwaysOnTop(true, "screen-saver");
+  stWindow.loadFile(path.join(outRoot(), "screentr.html"));
+  stWindow.on("closed", () => { stWindow = null; });
 }
 
 function outRoot() {
@@ -414,6 +453,27 @@ function registerIpc() {
   ipcMain.handle("keys:test", () => chat.test());
   // Work: Jira, Notion, Bitbucket, read-only, with the user's own tokens.
   ipcMain.handle("work:status", () => work.status());
+  // Screen translator.
+  ipcMain.handle("st:status", () => screenTr.status());
+  ipcMain.handle("st:set", (_event, patch) => {
+    const allowed = {};
+    for (const k of ["stEnabled", "stEngine", "stTarget"]) if (patch && k in patch) allowed[k] = patch[k];
+    settings.merge(allowed);
+    const keyErrors = screenTr.applyKeys(globalShortcut);
+    return { keyErrors };
+  });
+  ipcMain.handle("st:run", (_event, mode) => screenTr.translate(mode === "screen" ? "screen" : "area"));
+  ipcMain.handle("st:data", () => screenTr.last);
+  ipcMain.handle("st:open-langs", () => shell.openExternal("x-apple.systempreferences:com.apple.Localization-Settings.extension"));
+  ipcMain.handle("st:copy", (_event, text) => { require("electron").clipboard.writeText(String(text || "")); return true; });
+  // Prompts.
+  ipcMain.handle("prompts:status", () => { prompts.seed(); return prompts.status(); });
+  ipcMain.handle("prompts:set-key", (_event, name, key) => prompts.setKey(globalShortcut, String(name), key ? String(key) : null));
+  ipcMain.handle("prompts:rename", (_event, from, to) => prompts.rename(globalShortcut, String(from), String(to)));
+  ipcMain.handle("prompts:use", (_event, name, paste) => {
+    if (paste && mainWindow) mainWindow.hide(); // paste goes to the app behind Desk
+    return prompts.use(String(name), Boolean(paste));
+  });
   ipcMain.handle("work:connect", async (_event, id, input) => {
     try {
       return { ok: true, status: await work.connect(String(id), input) };
@@ -666,6 +726,17 @@ app.whenReady().then(() => {
     systemText: () => sysmon.summary(),
     clipHistory: () => (clip ? clip.forChat() : ""),
   });
+  // Screen translator: shortcuts only once the user turns it on; the helper compiles on first use.
+  screenTr = new ScreenTranslator({
+    userData: app.getPath("userData"),
+    srcRoot: __dirname,
+    prefs: () => settings.load(),
+    chat,
+    onResult: showTranslation,
+  });
+  screenTr.applyKeys(globalShortcut);
+  prompts = new Prompts({ prefs: () => settings.load(), savePrefs: (patch) => settings.merge(patch) });
+  prompts.applyKeys(globalShortcut);
   clip = new ClipHistory({ userData: app.getPath("userData"), srcRoot: __dirname, prefs: () => settings.load() });
   clip.start();
   trigger = new SoundTrigger({

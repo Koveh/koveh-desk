@@ -45,11 +45,14 @@ npm run pack               # out/ + dist/mac/Koveh Desk.app + Applications + Des
 - [x] System: Happ (VPN включён, трафик in/out), Claude (% окна и недели), Cursor (тариф). Остаток Cursor в файлах Mac нет.
 - [x] Fathom: список сохранённых встреч. Send кладёт mp4 и текст (ссылка на звонок и share) в Koveh Drop. Новые, после включения, уходят сами. Старые — кнопкой Send.
 - [x] Layout: чужая раскладка (ЙЦУКЕН ↔ QWERTY) и мгновенный ⌃Space. Выделение — ⌃⌥L.
-- [x] Assistant: актуальные модели (GPT-6.2, Claude Fable 5.2 / Opus 5.5, Grok 4.7). Берётся та, для которой ключ уже есть.
+- [x] Chat: актуальные модели (GPT-6.2 Astra / Sol, GPT-6.1 Terra, GPT-6 Luna, Claude Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5, Grok 4.7). Берётся та, для которой ключ уже есть.
 - [x] Clipboard: полная история копий. Последние 50 без пароля, старше — Touch ID или пароль Mac.
 - [x] Board: доска как Miro, сохраняется сразу в `~/Documents/Koveh Desk/Boards`.
 - [x] Write: Markdown, Write / Split / Preview (⌘P), ⌘B ⌘I ⌘K ⌘E, списки продолжаются по Enter, Zen ⌘⇧F, Send to Drop.
 - [x] Work: Jira (мои открытые задачи), Notion (страницы, расшаренные интеграции), Bitbucket (мои PR и ждущие моего ревью). Только чтение, токены в Keychain.
+- [x] Translate: перевод области (⌃⌘7) или всего экрана (⌃⌘8). Текст читает Apple Vision на Mac; переводит Apple Translation (офлайн, язык скачивается в System Settings) или ИИ по ключу из Chat. Выключено, пока не включишь; помощник компилируется при первом включении.
+- [x] Prompts: библиотека промптов в `~/Documents/Koveh Desk/Prompts`. Copy, Paste into app, свой глобальный шорткат на каждый. `{{clipboard}}` подставляет буфер.
+- [x] API-ключи — в Settings.
 - [x] Страницы регистрируются сами (`scripts/static-ui/pages.js`), ядро не трогаем.
 
 ## Потом

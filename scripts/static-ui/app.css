@@ -1986,3 +1986,19 @@ html.zen .sidebar, html.zen .titlebar { display: none; }
 .work-error { color: var(--red); font-size: 12px; }
 .work-error:empty { display: none; }
 .work-link { color: var(--link); }
+
+/* Prompts: reuses Write's layout (.writer, .wr-*). */
+.pr-search-wrap { padding: 0 10px 8px; }
+.pr-search { width: 100%; box-sizing: border-box; }
+.pr-list { flex: 1; overflow: auto; }
+.pr-key { font-family: -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: 1px; }
+.pr-body { flex: 1; min-height: 0; display: flex; }
+.pr-text { flex: 1; min-height: 0; margin: 0; border: 0; padding: 24px 28px; resize: none; background: transparent; color: var(--text); font: 14px/1.6 "SF Mono", ui-monospace, Menlo, monospace; outline: none; user-select: text; }
+.pr-text:focus-visible { outline: none !important; }
+.pr-foot { gap: 8px; }
+.pr-name { max-width: 50%; }
+
+/* Translate pane. */
+.tr-actions { gap: 8px; }
+.tr-line { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.tr-line span { overflow-wrap: anywhere; user-select: text; }

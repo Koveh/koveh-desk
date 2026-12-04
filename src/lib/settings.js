@@ -38,7 +38,12 @@ const DEFAULTS = {
   onboarded: false,
   gazeShare: false,
   theme: "system",
-  windowStyle: "mac", // "mac": traffic lights; "windows": VS Code's Windows title bar
+  windowStyle: "mac",
+  stEnabled: false, // screen translator: off until turned on
+  stEngine: "auto", // "auto" | "apple" | "ai"
+  stTarget: "en",
+  promptKeys: {},
+  promptsSeeded: false, // "mac": traffic lights; "windows": VS Code's Windows title bar
   // Clipboard history: the newest clipFree items are open; older ones need Touch ID or the
   // Mac password (clipLock "mac") unless clipLock is "off". An unlock lasts clipUnlockMin.
   clipHistory: true,

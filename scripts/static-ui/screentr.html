@@ -1,0 +1,112 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Translation</title>
+<style>
+  :root { color-scheme: light dark; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  #stage { position: relative; width: 100%; height: 100%; }
+  #shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; user-select: none; -webkit-user-drag: none; }
+  .tr { position: absolute; display: flex; align-items: center; overflow: hidden; box-sizing: border-box; padding: 0 2px;
+        border-radius: 2px; background: rgb(255 255 255 / 0.94); color: #111; white-space: nowrap; line-height: 1.05;
+        box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08); user-select: text; cursor: text; }
+  .tr.dark { background: rgb(28 28 30 / 0.94); color: #f2f2f2; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08); }
+  .original .tr { display: none; }
+  #bar { position: fixed; top: 10px; right: 10px; display: flex; gap: 6px; padding: 5px; border-radius: 9px;
+         background: rgb(30 30 30 / 0.82); backdrop-filter: blur(12px); box-shadow: 0 4px 16px rgb(0 0 0 / 0.35); z-index: 10; -webkit-app-region: drag; }
+  #bar button { -webkit-app-region: no-drag; height: 24px; border: 0; border-radius: 5px; padding: 0 10px; background: rgb(255 255 255 / 0.12); color: #fff; font: inherit; }
+  #bar button:hover { background: rgb(255 255 255 / 0.22); }
+  #bar .note { align-self: center; padding: 0 6px; color: rgb(255 255 255 / 0.65); font-size: 12px; }
+  #list { position: fixed; top: 52px; right: 10px; bottom: 10px; width: min(420px, 45vw); overflow: auto; padding: 12px 14px;
+          border-radius: 10px; background: rgb(255 255 255 / 0.96); color: #111; box-shadow: 0 6px 24px rgb(0 0 0 / 0.35); white-space: pre-wrap; user-select: text; }
+  #list[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div id="stage"><img id="shot" alt=""></div>
+<div id="bar">
+  <span class="note" id="note"></span>
+  <button id="orig" title="Show the original (or hold ⌥)">Original</button>
+  <button id="copy" title="Copy the translation">Copy</button>
+  <button id="close" title="Close (Esc)">✕</button>
+</div>
+<div id="list" hidden></div>
+<script>
+"use strict";
+(async () => {
+  const api = window.desk;
+  const r = api && (await api.stData());
+  if (!r) return window.close();
+  const stage = document.getElementById("stage");
+  const img = document.getElementById("shot");
+  img.src = r.image;
+  const lines = r.blocks.map((b, i) => r.translations[i] || b.text);
+  document.getElementById("note").textContent = `${r.engine === "apple" ? "Apple, on this Mac" : r.engine === "ai" ? "AI" : ""}${r.target ? ` → ${r.target}` : ""}`;
+
+  // Light or dark label, from the brightness of the picture under the line.
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  await img.decode().catch(() => {});
+  canvas.width = img.naturalWidth;
+  canvas.height = img.naturalHeight;
+  ctx.drawImage(img, 0, 0);
+  const dark = (b) => {
+    try {
+      const d = ctx.getImageData(Math.floor(b.x * canvas.width), Math.floor(b.y * canvas.height), Math.max(1, Math.floor(b.w * canvas.width)), Math.max(1, Math.floor(b.h * canvas.height))).data;
+      let sum = 0;
+      for (let i = 0; i < d.length; i += 16) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      return sum / (d.length / 16) < 110;
+    } catch (_e) { return false; }
+  };
+
+  if (r.positions) {
+    r.blocks.forEach((b, i) => {
+      const n = document.createElement("div");
+      n.className = `tr${dark(b) ? " dark" : ""}`;
+      n.style.left = `${b.x * 100}%`;
+      n.style.top = `${b.y * 100}%`;
+      n.style.minWidth = `${b.w * 100}%`;
+      n.style.height = `${b.h * 100}%`;
+      n.textContent = lines[i];
+      n.title = b.text;
+      stage.appendChild(n);
+    });
+  } else {
+    const list = document.getElementById("list");
+    list.hidden = false;
+    list.textContent = lines.join("\n");
+  }
+
+  // Each label: the font that fills its line's height, shrunk if the translation is longer.
+  const fit = () => {
+    const H = stage.clientHeight;
+    const W = stage.clientWidth;
+    stage.querySelectorAll(".tr").forEach((n, i) => {
+      const b = r.blocks[i];
+      let size = Math.max(9, b.h * H * 0.72);
+      n.style.fontSize = `${size}px`;
+      const room = Math.max(b.w * W * 1.25, 40);
+      while (n.scrollWidth > room && size > 9) { size -= 1; n.style.fontSize = `${size}px`; }
+    });
+  };
+  fit();
+  window.addEventListener("resize", fit);
+
+  const toggle = (on) => document.body.classList.toggle("original", on);
+  document.getElementById("orig").addEventListener("click", () => toggle(!document.body.classList.contains("original")));
+  document.getElementById("copy").addEventListener("click", async () => {
+    await api.stCopy(lines.join("\n"));
+    document.getElementById("copy").textContent = "Copied";
+  });
+  document.getElementById("close").addEventListener("click", () => window.close());
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") window.close();
+    if (e.key === "Alt") toggle(true);
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "c" && !String(window.getSelection())) { e.preventDefault(); document.getElementById("copy").click(); }
+  });
+  window.addEventListener("keyup", (e) => { if (e.key === "Alt") toggle(false); });
+})();
+</script>
+</body>
+</html>

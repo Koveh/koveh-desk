@@ -47,7 +47,7 @@ const COPY = {
     subtitle: "Which apps hold memory and energy. Cached, refreshed every few seconds.",
   },
   chat: {
-    title: "Assistant",
+    title: "Chat",
     subtitle: "Ask Claude anything. Attach the meeting transcript or your clipboard.",
   },
   keys: {
@@ -138,7 +138,7 @@ const ICONS = {
 
 const NAV = [
   { section: null, items: ["awake", "files", "drop", "clipboard", "record", "fathom", "links", "system"] },
-  { section: "AI", items: ["chat", "keys"] },
+  { section: "AI", items: ["chat"] },
   { section: "Create", items: [] },
   { section: "Input", items: ["gaze", "speech", "layout", "clips"] },
   { section: null, items: ["settings"] },
@@ -897,7 +897,7 @@ class DeskApp {
     if (step === 2) {
       body.splice(0, body.length,
         el("p", { class: "hero-sub" }, [
-          "Optional, only for the Assistant. Desk stays free; with your own Claude key, Anthropic bills you directly for what you ask. Skip it if you don't need the Assistant.",
+          "Optional, only for Chat. Desk stays free; with your own Claude key, Anthropic bills you directly for what you ask. Skip it if you don't need Chat.",
         ]),
         el("input", {
           class: "field",
@@ -1069,7 +1069,6 @@ class DeskApp {
                     icon(this.tab, true),
                     el("div", {}, [
                       el("p", { class: "hero-title" }, [page.title]),
-                      el("p", { class: "hero-sub" }, [page.subtitle]),
                     ]),
                   ]),
               this.panel(),
@@ -1566,7 +1565,13 @@ class DeskApp {
       const rows = all.filter((t) => types.includes(t.type));
       return rows.length ? [el("p", { class: "theme-head" }, [label]), ...rows.map(item)] : [];
     };
+    // API keys live here too (Chat, meetings). Loaded once when Settings opens.
+    if (!this.keys && !this.keysLoading && this.desk() && this.desk().keysStatus) {
+      this.keysLoading = true;
+      this.desk().keysStatus().then((k) => { this.keys = k; this.keysLoading = false; this.render(); });
+    }
     return el("div", { class: "stack" }, [
+      this.keysPanel(),
       this.groupBlock("Window Style", [
         el("div", { class: "theme-list" }, [
           ["mac", "Mac", "Traffic lights at the top left, as VS Code looks on macOS"],
@@ -3001,7 +3006,7 @@ class DeskApp {
       !c.hasKey
         ? el("div", { class: "card card-body row" }, [
             el("p", {}, ["Chat needs an API key. OpenAI, Claude, or Grok."]),
-            el("button", { class: "btn btn-primary", type: "button", onClick: () => { this.tab = "keys"; this.render(); } }, ["Add key"]),
+            el("button", { class: "btn btn-primary", type: "button", onClick: () => { this.tab = "settings"; this.render(); } }, ["Add key in Settings"]),
           ])
         : null,
       c.messages.length || busy
@@ -3303,7 +3308,7 @@ class DeskApp {
           ]),
         ]),
         el("div", { class: "group-row" }, [
-          el("p", { class: "hint" }, ["In Assistant, the System chip attaches this snapshot to your question."]),
+          el("p", { class: "hint" }, ["In Chat, the System chip attaches this snapshot to your question."]),
         ]),
       ]),
     ]);
@@ -3498,7 +3503,7 @@ class DeskApp {
     const drop = this.drop && this.drop.config;
     return el("div", { class: "stack" }, [
       this.groupBlock(
-        "Providers",
+        "API Keys",
         list.map((k) =>
           el("div", { class: "group-row" }, [
             el("div", { class: "row-main" }, [
@@ -3532,7 +3537,7 @@ class DeskApp {
           el("div", { class: "row-main" }, [
             el("p", {}, ["Chat key"]),
             el("p", { class: `hint${this.keyTest && !this.keyTest.ok ? " danger" : ""}` }, [
-              this.keyTest ? (this.keyTest.ok ? this.keyTest.message || "The selected model is reachable." : this.keyTest.message) : "Checks whichever model Assistant is using.",
+              this.keyTest ? (this.keyTest.ok ? this.keyTest.message || "The selected model is reachable." : this.keyTest.message) : "Checks whichever model Chat is using.",
             ]),
           ]),
           el("button", {

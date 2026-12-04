@@ -9,17 +9,24 @@ const path = require("path");
 const MODELS = [
   { id: "gpt-6.2-astra", label: "GPT-6.2 Astra", provider: "openai", url: "https://api.openai.com/v1/chat/completions" },
   { id: "gpt-6.2-sol", label: "GPT-6.2 Sol", provider: "openai", url: "https://api.openai.com/v1/chat/completions" },
+  { id: "gpt-6.1-terra", label: "GPT-6.1 Terra", provider: "openai", url: "https://api.openai.com/v1/chat/completions" },
+  { id: "gpt-6-luna", label: "GPT-6 Luna", provider: "openai", url: "https://api.openai.com/v1/chat/completions" },
   { id: "claude-fable-5-2", label: "Claude Fable 5.2", provider: "anthropic" },
   { id: "claude-opus-5-5", label: "Claude Opus 5.5", provider: "anthropic" },
   { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5", provider: "anthropic" },
   { id: "claude-haiku-5-5", label: "Claude Haiku 5.5", provider: "anthropic" },
   { id: "grok-4.7", label: "Grok 4.7", provider: "xai", url: "https://api.x.ai/v1/responses", wire: "responses" },
+  { id: "grok-4.20-0309-non-reasoning", label: "Grok 4.20 (fast, no reasoning)", provider: "xai", url: "https://api.x.ai/v1/responses", wire: "responses" },
 ];
 // Ids Desk used to offer. A saved choice of one of these moves to its current replacement.
 const RETIRED = {
   "gpt-4.1": "gpt-6.2-astra",
   "gpt-4o": "gpt-6.2-sol",
   "gpt-5": "gpt-6.2-sol",
+  "gpt-5.6-sol": "gpt-6.2-sol",
+  "gpt-5.6-terra": "gpt-6.1-terra",
+  "gpt-5.6-luna": "gpt-6-luna",
+  "grok-4.6": "grok-4.7",
   "grok-3": "grok-4.7",
   "grok-3-mini": "grok-4.7",
   "grok-4": "grok-4.7",
@@ -260,6 +267,61 @@ class ChatSession {
     this.messages.push({ role: "assistant", content: text });
     this.save();
     emit({ type: "done" });
+  }
+
+  // Screen translator: translate lines of on-screen text with the chosen Chat model. One request,
+  // a JSON array in and out, same order and length.
+  async translateTexts(texts, target) {
+    const model = this.chosen();
+    if (!model) throw new Error("No AI key. Add one in Settings.");
+    const names = { en: "English", ru: "Russian", uk: "Ukrainian", de: "German", fr: "French", es: "Spanish", it: "Italian", pt: "Portuguese", tr: "Turkish", pl: "Polish", "zh-Hans": "Simplified Chinese", ja: "Japanese", ko: "Korean", ar: "Arabic" };
+    const instruction =
+      `Translate each string in the JSON array into ${names[target] || target}. These are lines read off a screen ` +
+      "(menus, buttons, messages), so keep them short and natural for an interface. Keep names, code, URLs, numbers " +
+      "and anything already in the target language unchanged. Reply with only a JSON array of strings: same length, same order.";
+    const input = JSON.stringify(texts);
+    let raw = "";
+    if (model.provider === "anthropic") {
+      const params = {
+        model: model.id,
+        max_tokens: 16000,
+        system: instruction,
+        output_config: { effort: "low" },
+        messages: [{ role: "user", content: input }],
+      };
+      if (FALLBACK_MODELS.has(model.id)) {
+        params.betas = ["server-side-fallback-2026-07-01"];
+        params.fallbacks = "default";
+      }
+      const message = await this.client().beta.messages.create(params);
+      if (message.stop_reason === "refusal") throw new Error("The model declined to translate this.");
+      raw = message.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+    } else {
+      const responses = model.wire === "responses";
+      const body = responses
+        ? { model: model.id, instructions: instruction, input }
+        : { model: model.id, messages: [{ role: "system", content: instruction }, { role: "user", content: input }] };
+      const res = await fetch(model.url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${this.keys.get(model.provider)}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((json.error && json.error.message) || `HTTP ${res.status}`);
+      raw = responses
+        ? (json.output || []).flatMap((o) => o.content || []).filter((c) => c.type === "output_text").map((c) => c.text).join("")
+        : (json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content) || "";
+    }
+    const start = raw.indexOf("[");
+    const end = raw.lastIndexOf("]");
+    let out;
+    try {
+      out = JSON.parse(raw.slice(start, end + 1));
+    } catch (_error) {
+      throw new Error("The model did not return a translation list.");
+    }
+    if (!Array.isArray(out)) throw new Error("The model did not return a translation list.");
+    return texts.map((t, i) => (typeof out[i] === "string" ? out[i] : t));
   }
 
   async test() {

@@ -740,6 +740,9 @@
     up() {
       const d = this.drag;
       if (!d) return;
+      // A click redraws the item under the mouse, and the browser then drops focus to the page:
+      // put it back on the board, or ⌫ / arrows / shortcuts go nowhere.
+      requestAnimationFrame(() => { if (!this.editing && this.stage.isConnected) this.stage.focus({ preventScroll: true }); });
       this.drag = null;
       this.stage.classList.toggle("bd-panning", this.space);
       if (d.kind === "pan") { this.saveView(); return; }

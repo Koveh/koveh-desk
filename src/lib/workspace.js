@@ -12,6 +12,7 @@ const ROOT = path.join(os.homedir(), "Documents", "Koveh Desk");
 const KINDS = {
   boards: { dir: "Boards", ext: ".json", blank: () => JSON.stringify({ version: 1, items: [], view: { x: 0, y: 0, zoom: 1 } }) },
   writing: { dir: "Writing", ext: ".md", blank: () => "" },
+  prompts: { dir: "Prompts", ext: ".md", blank: () => "" },
 };
 
 function kind(k) {
@@ -64,7 +65,7 @@ function write(k, name, text) {
 
 // New file with a free name: "Untitled", "Untitled 2", ...
 function create(k, base) {
-  const stem = String(base || (k === "boards" ? "Board" : "Untitled")).trim() || "Untitled";
+  const stem = String(base || (k === "boards" ? "Board" : k === "prompts" ? "New prompt" : "Untitled")).trim() || "Untitled";
   let name = stem;
   for (let n = 2; fs.existsSync(fileOf(k, name)); n += 1) name = `${stem} ${n}`;
   write(k, name, kind(k).blank());
