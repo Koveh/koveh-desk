@@ -1,6 +1,6 @@
 {
   "name": "koveh-desk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Programmer computer manager: keep-awake, PDF/image compress, extensible tools",
   "author": "Daniil Kovekh / Masha Lastochkina",
@@ -15,7 +15,8 @@
     "start": "node scripts/vendor-mediapipe.js && electron .",
     "pack": "node scripts/vendor-mediapipe.js && npm run build && node scripts/pack-mac.js && bash scripts/install-macos.sh",
     "build:bot": "esbuild vendor/bloub/index.ts --bundle --format=esm --minify --outfile=scripts/static-ui/bot-engine.js \"--banner:js=/* bloub bot engine, github.com/Dkrillex/grok-icon, MIT (c) 2026 Jérémy Perret. Built from vendor/bloub. */\"",
-    "check": "node scripts/check.js"
+    "check": "node scripts/check.js",
+    "release:mac": "node scripts/vendor-mediapipe.js && node scripts/release-mac.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.3.0",

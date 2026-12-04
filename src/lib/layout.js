@@ -53,6 +53,8 @@ class Layout {
   }
 
   binary() {
+    const pre = require("./native").prebuilt("layout-switch");
+    if (pre) return pre;
     const bin = path.join(this.userData, "bin", "layout-switch");
     const stale = !fs.existsSync(bin) || !fs.existsSync(this.src) || fs.statSync(bin).mtimeMs < fs.statSync(this.src).mtimeMs;
     if (stale) {

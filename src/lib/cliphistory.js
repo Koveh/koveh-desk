@@ -129,6 +129,8 @@ class ClipHistory {
   // ---------- watching ----------
 
   binary() {
+    const pre = require("./native").prebuilt("clip-helper");
+    if (pre) return pre;
     const stale = !fs.existsSync(this.bin) || fs.statSync(this.bin).mtimeMs < fs.statSync(this.src).mtimeMs;
     if (stale) {
       fs.mkdirSync(path.dirname(this.bin), { recursive: true });

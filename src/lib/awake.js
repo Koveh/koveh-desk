@@ -17,6 +17,8 @@ class AwakeManager {
   }
 
   binary() {
+    const pre = require("./native").prebuilt("awake-hold");
+    if (pre) return pre;
     const bin = path.join(this.userData, "bin", "awake-hold");
     const stale = !this.src || !fs.existsSync(bin) || !fs.existsSync(this.src) || fs.statSync(bin).mtimeMs < fs.statSync(this.src).mtimeMs;
     if (stale) {

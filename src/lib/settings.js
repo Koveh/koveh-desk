@@ -39,6 +39,8 @@ const DEFAULTS = {
   gazeShare: false,
   theme: "system",
   windowStyle: "mac",
+  uiZoom: 1, // interface size, ⌘+ / ⌘− / ⌘0
+  sidebarWidth: 240,
   stEnabled: false, // screen translator: off until turned on
   stEngine: "auto", // "auto" | "apple" | "ai"
   stTarget: "en",

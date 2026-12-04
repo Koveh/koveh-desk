@@ -47,5 +47,15 @@
     return page.instance;
   }
 
-  window.DeskPages = { register, get, view, list: () => [...pages.values()] };
+  // The key as on a US keyboard, from the physical key: shortcuts like ⌘B or the Board's V / N
+  // then work the same on the Russian layout (where e.key would be "и" or "м").
+  function key(e) {
+    const code = e.code || "";
+    if (/^Key[A-Z]$/.test(code)) return code.slice(3).toLowerCase();
+    if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+    const named = { Equal: "=", Minus: "-", NumpadAdd: "+", NumpadSubtract: "-", Numpad0: "0" }[code];
+    return named || String(e.key || "").toLowerCase();
+  }
+
+  window.DeskPages = { register, get, view, key, list: () => [...pages.values()] };
 })();

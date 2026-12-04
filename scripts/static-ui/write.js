@@ -113,11 +113,11 @@
       ]);
       this.el.addEventListener("keydown", (e) => {
         const mod = e.metaKey || e.ctrlKey;
-        if (mod && e.shiftKey && e.key.toLowerCase() === "f") { e.preventDefault(); this.setZen(!this.zen); }
+        if (mod && e.shiftKey && window.DeskPages.key(e) === "f") { e.preventDefault(); this.setZen(!this.zen); }
         else if (e.key === "Escape" && this.zen) { e.preventDefault(); this.setZen(false); }
-        else if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); this.flush(); }
-        else if (mod && e.key.toLowerCase() === "n") { e.preventDefault(); this.newDoc(); }
-        else if (mod && e.key.toLowerCase() === "p" && !e.shiftKey) { e.preventDefault(); this.set("view", this.prefs.view === "preview" ? "write" : "preview"); }
+        else if (mod && window.DeskPages.key(e) === "s") { e.preventDefault(); this.flush(); }
+        else if (mod && window.DeskPages.key(e) === "n") { e.preventDefault(); this.newDoc(); }
+        else if (mod && window.DeskPages.key(e) === "p" && !e.shiftKey) { e.preventDefault(); this.set("view", this.prefs.view === "preview" ? "write" : "preview"); }
       });
       // In Zen the bars hide while you type and come back when the mouse moves.
       this.el.addEventListener("mousemove", () => {
@@ -211,7 +211,7 @@
         this.typed();
       };
       if (mod && !e.shiftKey && !e.altKey) {
-        const k = e.key.toLowerCase();
+        const k = window.DeskPages.key(e);
         if (k === "b") return wrap("**", "**", "bold");
         if (k === "i") return wrap("*", "*", "italic");
         if (k === "e") return wrap("`", "`", "code");

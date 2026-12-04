@@ -454,6 +454,22 @@ class DeskApp {
     if (api && api.onChat) api.onChat((event) => this.onChatEvent(event));
     if (api && api.onWinState) api.onWinState((st) => { this.winMaximized = st.maximized; if (this.windowStyle() === "windows") this.render(); });
     window.addEventListener("deskbot-ready", () => this.render());
+    // ⌘+ / ⌘− / ⌘0 (any keyboard layout, sent by the main process): a focused Board zooms its
+    // canvas; everywhere else the whole interface gets bigger or smaller, and Desk remembers it.
+    if (api && api.onZoomKey) api.onZoomKey((dir) => {
+      const board = window.DeskPages && window.DeskPages.get("board");
+      const b = board && board.instance;
+      if (this.tab === "board" && b && document.activeElement === b.stage) {
+        if (dir === 0) b.fit();
+        else b.zoomBy(dir > 0 ? 1.2 : 1 / 1.2);
+        return;
+      }
+      api.uiZoom(dir).then((z) => {
+        this.settings = { ...this.settings, uiZoom: z };
+        this.flash(`Size ${Math.round(z * 100)}%`);
+        if (this.tab === "settings") this.render();
+      });
+    });
     if (api && api.onCursor) api.onCursor((p) => window.DeskBot && window.DeskBot.lookAt(p.x, p.y));
     // Links in chat answers open in the browser, never inside Desk.
     document.addEventListener("click", (e) => {
@@ -465,6 +481,20 @@ class DeskApp {
     await this.refresh();
     this.timer = setInterval(() => this.pollStatus(), 1000);
     this.render();
+  }
+
+  // A short note at the bottom of the window (zoom level and the like).
+  flash(text) {
+    let n = document.getElementById("desk-flash");
+    if (!n) {
+      n = document.createElement("div");
+      n.id = "desk-flash";
+      document.body.appendChild(n);
+    }
+    n.textContent = text;
+    n.classList.add("on");
+    clearTimeout(this.flashTimer);
+    this.flashTimer = setTimeout(() => n.classList.remove("on"), 1200);
   }
 
   // Re-rendering replaces the DOM, so skip while the user types in a field.
@@ -615,6 +645,8 @@ class DeskApp {
     const root = document.documentElement;
     root.dataset.style = this.windowStyle() === "windows" ? "win" : "mac";
     root.dataset.icons = this.settings && this.settings.iconStyle === "color" ? "color" : "mono";
+    const w = Number(this.settings && this.settings.sidebarWidth) || 240;
+    root.style.setProperty("--sidebar-w", `${Math.min(420, Math.max(180, w))}px`);
     if (id === "system") root.removeAttribute("data-theme");
     else root.dataset.theme = id;
   }
@@ -1217,7 +1249,39 @@ class DeskApp {
         el("span", { class: `dot${running ? " dot-on" : ""}` }),
         running ? "Awake is on" : "Awake is off",
       ]),
+      this.sidebarGrip(),
     ]);
+  }
+
+  // Drag the side bar's right edge to make it wider or narrower; double-click resets it.
+  sidebarGrip() {
+    const root = document.documentElement;
+    const set = (w) => root.style.setProperty("--sidebar-w", `${Math.round(Math.min(420, Math.max(180, w)))}px`);
+    return el("div", {
+      class: "sb-grip",
+      title: "Drag to resize. Double-click to reset.",
+      onPointerdown: (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        const grip = e.currentTarget;
+        const left = grip.parentElement.getBoundingClientRect().left;
+        grip.setPointerCapture(e.pointerId);
+        root.classList.add("sb-dragging");
+        const move = (ev) => set(ev.clientX - left);
+        const up = () => {
+          grip.removeEventListener("pointermove", move);
+          grip.removeEventListener("pointerup", up);
+          grip.removeEventListener("pointercancel", up);
+          root.classList.remove("sb-dragging");
+          const w = parseInt(getComputedStyle(root).getPropertyValue("--sidebar-w"), 10) || 240;
+          if (w !== (this.settings.sidebarWidth || 240)) this.patch({ sidebarWidth: w });
+        };
+        grip.addEventListener("pointermove", move);
+        grip.addEventListener("pointerup", up);
+        grip.addEventListener("pointercancel", up);
+      },
+      onDblclick: () => { set(240); this.patch({ sidebarWidth: 240 }); },
+    });
   }
 
   panel() {
@@ -1572,6 +1636,25 @@ class DeskApp {
     }
     return el("div", { class: "stack" }, [
       this.keysPanel(),
+      this.groupBlock("Text Size", [
+        el("div", { class: "group-row" }, [
+          el("div", { class: "row-main" }, [
+            el("p", {}, [`${Math.round((Number(this.settings.uiZoom) || 1) * 100)}%`]),
+            el("p", { class: "hint" }, ["⌘+ bigger, ⌘− smaller, ⌘0 back to 100%. Works with any keyboard layout."]),
+          ]),
+          el("div", { class: "row-actions" }, [
+            ...[[-1, "A−"], [1, "A+"], [0, "Reset"]].map(([dir, label]) =>
+              el("button", { class: "btn btn-sm", type: "button", onClick: () => this.desk().uiZoom(dir).then((z) => { this.settings = { ...this.settings, uiZoom: z }; this.render(); }) }, [label])),
+          ]),
+        ]),
+        el("div", { class: "group-row" }, [
+          el("div", { class: "row-main" }, [
+            el("p", {}, [`Side bar ${Number(this.settings.sidebarWidth) || 240} px`]),
+            el("p", { class: "hint" }, ["Drag the side bar's right edge to resize it. Double-click the edge to reset."]),
+          ]),
+          el("button", { class: "btn btn-sm", type: "button", onClick: () => this.patch({ sidebarWidth: 240 }) }, ["Reset"]),
+        ]),
+      ]),
       this.groupBlock("Window Style", [
         el("div", { class: "theme-list" }, [
           ["mac", "Mac", "Traffic lights at the top left, as VS Code looks on macOS"],

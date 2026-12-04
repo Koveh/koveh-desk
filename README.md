@@ -8,6 +8,16 @@
 
 Окно: **Koveh Desk**. Chrome как у системных настроек Apple. Wordmark и крем `#F8F4DF` — с koveh.com (Geist SemiBold). Качество и пресеты — Interior `SliderDetents`.
 
+## Установка
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Koveh/koveh-desk/main/scripts/install.sh | bash
+```
+
+Или скачать `Koveh-Desk-mac-arm64.dmg` в [Releases](https://github.com/Koveh/koveh-desk/releases/latest) и перетащить в Applications. Подробно: [docs/INSTALL.md](docs/INSTALL.md). Mac на Apple silicon, macOS 15+.
+
+Новая версия: поднять `version` в `package.json`, затем `git tag vX.Y.Z && git push origin vX.Y.Z` — GitHub соберёт `.app` и выложит релиз. Локально: `npm run release:mac`.
+
 ## Запуск
 
 Двойной клик: `~/Desktop/Koveh Desk.app` → symlink на `~/Applications/Koveh Desk.app`.

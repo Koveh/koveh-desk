@@ -97,6 +97,8 @@ class ClipboardHistory {
   }
 
   authBinary() {
+    const pre = require("./native").prebuilt("clip-auth");
+    if (pre) return pre;
     const bin = path.join(this.userData, "bin", "clip-auth");
     const stale = !fs.existsSync(bin) || fs.statSync(bin).mtimeMs < fs.statSync(this.src).mtimeMs;
     if (stale) {

@@ -82,6 +82,12 @@ contextBridge.exposeInMainWorld("desk", {
   keysSet: (id, value) => ipcRenderer.invoke("keys:set", id, value),
   keysTest: () => ipcRenderer.invoke("keys:test"),
   workStatus: () => ipcRenderer.invoke("work:status"),
+  uiZoom: (dir) => ipcRenderer.invoke("ui:zoom", dir),
+  onZoomKey: (fn) => {
+    const handler = (_event, dir) => fn(dir);
+    ipcRenderer.on("zoom-key", handler);
+    return () => ipcRenderer.removeListener("zoom-key", handler);
+  },
   stStatus: () => ipcRenderer.invoke("st:status"),
   stSet: (patch) => ipcRenderer.invoke("st:set", patch),
   stRun: (mode) => ipcRenderer.invoke("st:run", mode),

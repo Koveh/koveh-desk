@@ -174,6 +174,20 @@ function createWindow() {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("win:state", { maximized: mainWindow.isMaximized() });
   };
   for (const ev of ["maximize", "unmaximize", "enter-full-screen", "leave-full-screen"]) mainWindow.on(ev, sendState);
+  // Interface size: ⌘+ / ⌘− / ⌘0 by the physical key, so they work on the Russian layout too
+  // (the default View menu matches the typed character). The page decides: a focused Board
+  // zooms the canvas, anything else zooms the whole interface (ui:zoom).
+  mainWindow.webContents.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown" || !(input.meta || input.control) || input.alt) return;
+    const dir = { Equal: 1, NumpadAdd: 1, Minus: -1, NumpadSubtract: -1, Digit0: 0, Numpad0: 0 }[input.code];
+    if (dir === undefined) return;
+    event.preventDefault();
+    mainWindow.webContents.send("zoom-key", dir);
+  });
+  mainWindow.webContents.on("did-finish-load", () => {
+    const z = Number(settings.load().uiZoom) || 1;
+    mainWindow.webContents.setZoomFactor(Math.min(2, Math.max(0.7, z)));
+  });
   mainWindow.once("ready-to-show", () => {
     if (mainWindow) mainWindow.show();
   });
@@ -454,6 +468,15 @@ function registerIpc() {
   // Work: Jira, Notion, Bitbucket, read-only, with the user's own tokens.
   ipcMain.handle("work:status", () => work.status());
   // Screen translator.
+  ipcMain.handle("ui:zoom", (event, dir) => {
+    const steps = [0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6, 1.8, 2];
+    const now = Number(settings.load().uiZoom) || 1;
+    let i = steps.reduce((best, s, k) => (Math.abs(s - now) < Math.abs(steps[best] - now) ? k : best), 0);
+    i = dir === 0 ? steps.indexOf(1) : Math.min(steps.length - 1, Math.max(0, i + (dir > 0 ? 1 : -1)));
+    settings.merge({ uiZoom: steps[i] });
+    event.sender.setZoomFactor(steps[i]);
+    return steps[i];
+  });
   ipcMain.handle("st:status", () => screenTr.status());
   ipcMain.handle("st:set", (_event, patch) => {
     const allowed = {};

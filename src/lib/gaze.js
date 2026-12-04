@@ -97,6 +97,8 @@ class ClickWatcher {
 
   binary() {
     const src = path.join(__dirname, "..", "gaze", "native", "click-watch.swift");
+    const pre = require("./native").prebuilt("click-watch");
+    if (pre) return pre;
     const bin = path.join(app.getPath("userData"), "bin", "click-watch");
     if (fs.existsSync(bin) && fs.statSync(bin).mtimeMs >= fs.statSync(src).mtimeMs) return bin;
     fs.mkdirSync(path.dirname(bin), { recursive: true });

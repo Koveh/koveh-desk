@@ -547,10 +547,10 @@
       if (this.editing || !this.stage.contains(e.target) || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
       const mod = e.metaKey || e.ctrlKey;
       if (e.code === "Space") { this.space = true; this.stage.classList.add("bd-panning"); e.preventDefault(); return; }
-      if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); this.undoStep(!e.shiftKey); return; }
-      if (mod && e.key.toLowerCase() === "y") { e.preventDefault(); this.undoStep(false); return; }
-      if (mod && e.key.toLowerCase() === "a") { e.preventDefault(); this.sel = new Set(this.data.items.map((i) => i.id)); this.draw(); return; }
-      if (mod && e.key.toLowerCase() === "d") {
+      if (mod && window.DeskPages.key(e) === "z") { e.preventDefault(); this.undoStep(!e.shiftKey); return; }
+      if (mod && window.DeskPages.key(e) === "y") { e.preventDefault(); this.undoStep(false); return; }
+      if (mod && window.DeskPages.key(e) === "a") { e.preventDefault(); this.sel = new Set(this.data.items.map((i) => i.id)); this.draw(); return; }
+      if (mod && window.DeskPages.key(e) === "d") {
         e.preventDefault();
         const items = this.selectedItems();
         if (!items.length) return;
@@ -573,9 +573,9 @@
         this.changed();
         return;
       }
-      if (mod && (e.key === "=" || e.key === "+")) { e.preventDefault(); this.zoomBy(1.2); return; }
-      if (mod && e.key === "-") { e.preventDefault(); this.zoomBy(1 / 1.2); return; }
-      if (mod && e.key === "0") { e.preventDefault(); this.fit(); return; }
+      if (mod && (window.DeskPages.key(e) === "=" || window.DeskPages.key(e) === "+")) { e.preventDefault(); this.zoomBy(1.2); return; }
+      if (mod && window.DeskPages.key(e) === "-") { e.preventDefault(); this.zoomBy(1 / 1.2); return; }
+      if (mod && window.DeskPages.key(e) === "0") { e.preventDefault(); this.fit(); return; }
       if ((e.key === "Backspace" || e.key === "Delete") && this.sel.size) {
         e.preventDefault();
         this.deleteSelected();
@@ -594,7 +594,7 @@
         return;
       }
       if (!mod && !e.altKey) {
-        const t = TOOLS.find((x) => x[1].toLowerCase() === e.key.toLowerCase());
+        const t = TOOLS.find((x) => x[1].toLowerCase() === window.DeskPages.key(e));
         if (t) { this.setTool(t[0]); e.preventDefault(); }
       }
     }

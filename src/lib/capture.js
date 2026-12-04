@@ -129,6 +129,8 @@ class CaptureManager {
 
   recorderBinary() {
     const src = path.join(this.srcRoot, "record", "recorder.swift");
+    const pre = require("./native").prebuilt("recorder");
+    if (pre) return pre;
     const bin = path.join(this.userData, "bin", "recorder");
     const stale = !fs.existsSync(bin) || fs.statSync(bin).mtimeMs < fs.statSync(src).mtimeMs;
     if (stale) {

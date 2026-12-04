@@ -45,6 +45,8 @@ class ScreenTranslator {
 
   // Compiled on first use, never before: someone who never turns this on never pays for it.
   binary() {
+    const pre = require("./native").prebuilt("screen-helper");
+    if (pre) return pre;
     const bin = path.join(this.userData, "bin", "screen-helper");
     const stale = !fs.existsSync(bin) || fs.statSync(bin).mtimeMs < fs.statSync(this.src).mtimeMs;
     if (stale) {
