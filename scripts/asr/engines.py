@@ -97,8 +97,19 @@ def parakeet_array(model, audio):
     heard = speech_slice(audio)
     if heard is None:
         return ""
-    result = _parakeet_result(model, heard)
-    return "" if result is None else result.text
+    return _parakeet_heard(model, heard)
+
+
+def _parakeet_heard(model, audio: np.ndarray) -> str:
+    result = _parakeet_result(model, audio)
+    text = "" if result is None else (result.text or "")
+    # A few lengths make this Parakeet emit no tokens. The same audio in two halves does.
+    if text or len(audio) < 4 * SR:
+        return text
+    mid = len(audio) // 2
+    left = _parakeet_heard(model, audio[:mid])
+    right = _parakeet_heard(model, audio[mid:])
+    return " ".join(part for part in (left, right) if part)
 
 
 def read_wav(path, t0, t1):
@@ -362,6 +373,63 @@ def aligned_take(n_fresh, hop, need, cap):
     return min(take, max(need - (need % hop) or hop, cap))
 
 
+def install_quantized_attention(model) -> None:
+    """Streaming builds a new attention module and copies weights into it.
+
+    Those weights are 8-bit (scales and biases). A fresh module is still float,
+    so the copy fails and the live transcript dies before the first word.
+    Quantize the new module first, the same way the model was quantized.
+    """
+    import mlx.nn as nn
+    from mlx.utils import tree_flatten
+    from parakeet_mlx.attention import (
+        MultiHeadAttention,
+        RelPositionMultiHeadAttention,
+        RelPositionMultiHeadLocalAttention,
+    )
+
+    def quantize_linears(module) -> None:
+        nn.quantize(
+            module,
+            bits=8,
+            group_size=64,
+            class_predicate=lambda _path, layer: isinstance(layer, nn.Linear)
+            and getattr(layer, "weight", None) is not None
+            and layer.weight.shape[-1] % 64 == 0,
+        )
+
+    def swap(layer, name, context_size=(256, 256)):
+        args = layer.args
+        if name == "rel_pos":
+            new = RelPositionMultiHeadAttention(
+                args.n_heads,
+                args.d_model,
+                bias=args.use_bias,
+                pos_bias_u=args.pos_bias_u,
+                pos_bias_v=args.pos_bias_v,
+            )
+        elif name == "rel_pos_local_attn":
+            size = context_size if context_size is not None else (-1, -1)
+            new = RelPositionMultiHeadLocalAttention(
+                args.n_heads,
+                args.d_model,
+                bias=args.use_bias,
+                pos_bias_u=args.pos_bias_u,
+                pos_bias_v=args.pos_bias_v,
+                context_size=size,
+            )
+        else:
+            new = MultiHeadAttention(args.n_heads, args.d_model, bias=True)
+        quantize_linears(new)
+        new.load_weights(tree_flatten(layer.self_attn.parameters()))
+        layer.self_attn = new
+
+    for layer in model.encoder.layers:
+        layer.set_attention_model = lambda name, context_size=(256, 256), layer=layer: swap(
+            layer, name, context_size
+        )
+
+
 class ParakeetStream:
     """Incremental Parakeet. Each step decodes a short new chunk plus a small left context,
     instead of the whole phrase from scratch. The MLX cache stays: closing does not wipe it.
@@ -380,6 +448,7 @@ class ParakeetStream:
         self.hop = int(model.preprocessor_config.hop_length)
         self.step = int(self.STEP_S * SR)
         self.cap = int(self.CAP_S * SR)
+        install_quantized_attention(model)
         self.streamer = model.transcribe_stream(context_size=self.CONTEXT, depth=self.DEPTH)
         self.streamer.__enter__()
         self.samples_fed = 0

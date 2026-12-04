@@ -10,7 +10,29 @@ const DB = path.join(HOME, "queue.db");
 const CONFIG = path.join(HOME, "config");
 const SCRIPT = path.join(HOME, "koveh-drop.py");
 const LABEL = "com.koveh.drop";
-const EDITABLE = ["KOVEH_API_KEY", "TG_USERNAME", "PREFIX", "TRANSCRIBE"];
+const EDITABLE = [
+  "KOVEH_API_KEY", "TG_USERNAME", "PREFIX", "TRANSCRIBE", "CLOUD_DIR", "KOVEH",
+  "GDRIVE", "GDRIVE_EMAIL", "GDRIVE_CLIENT_ID", "GDRIVE_CLIENT_SECRET",
+];
+
+// Google Drive for desktop syncs "My Drive" from ~/Library/CloudStorage/GoogleDrive-<account>/.
+// Copying a file there is all it takes to save it to Google Drive: no Google API, no OAuth app.
+function googleDrive() {
+  const root = path.join(os.homedir(), "Library", "CloudStorage");
+  let accounts = [];
+  try {
+    accounts = fs.readdirSync(root).filter((name) => name.startsWith("GoogleDrive-"));
+  } catch (_error) {
+    return null;
+  }
+  for (const account of accounts) {
+    for (const mine of ["My Drive", "Мой диск", "Meine Ablage", "Mon Drive", "Mi unidad"]) {
+      const dir = path.join(root, account, mine);
+      if (fs.existsSync(dir)) return { dir, account: account.replace(/^GoogleDrive-/, "") };
+    }
+  }
+  return null;
+}
 
 function run(cmd, args) {
   return new Promise((resolve) => {
@@ -88,7 +110,10 @@ class DropManager {
         TG_USERNAME: cfg.TG_USERNAME || "",
         PREFIX: cfg.PREFIX || "mac/",
         TRANSCRIBE: cfg.TRANSCRIBE !== "0",
+        CLOUD_DIR: cfg.CLOUD_DIR || "",
+        KOVEH: cfg.KOVEH !== "0",
       },
+      drive: googleDrive(),
       counts: { pending: byStatus.pending || 0, done: byStatus.done || 0, failed: byStatus.failed || 0 },
       rows,
       agent,
@@ -146,4 +171,4 @@ class DropManager {
   }
 }
 
-module.exports = { DropManager };
+module.exports = { DropManager, googleDrive };

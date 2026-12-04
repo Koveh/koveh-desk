@@ -111,8 +111,9 @@ class MenuBar {
     const speech = this.actions.speechState ? this.actions.speechState() : {};
     const capture = this.actions.captureState ? this.actions.captureState() : {};
     const reading = Boolean(speech.running);
+    const title = this.actions.title ? this.actions.title() : "Koveh Desk";
     return Menu.buildFromTemplate([
-      { label: "Open Koveh Desk", click: () => this.actions.open() },
+      { label: `Open ${title}`, click: () => this.actions.open() },
       { type: "separator" },
       {
         label: "Keep awake",
@@ -141,7 +142,7 @@ class MenuBar {
         click: () => this.actions.recordMeeting && this.actions.recordMeeting(),
       },
       { type: "separator" },
-      { label: "Quit Koveh Desk", role: "quit" },
+      { label: `Quit ${title}`, role: "quit" },
     ]);
   }
 
@@ -161,7 +162,7 @@ class MenuBar {
     const image = this.icon();
     if (image.isEmpty()) return;
     this.tray = new Tray(image);
-    this.tray.setToolTip("Koveh Desk");
+    this.tray.setToolTip(this.actions.title ? this.actions.title() : "Koveh Desk");
     this.tray.on("click", () => this.openMenu());
     this.tray.on("right-click", () => this.openMenu());
   }

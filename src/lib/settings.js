@@ -34,6 +34,18 @@ const DEFAULTS = {
   triggerSounds: [],
   dockAnimated: true,
   loginItem: true,
+  ownerName: "",
+  onboarded: false,
+  gazeShare: false,
+  theme: "system",
+  windowStyle: "mac", // "mac": traffic lights; "windows": VS Code's Windows title bar
+  // Clipboard history: the newest clipFree items are open; older ones need Touch ID or the
+  // Mac password (clipLock "mac") unless clipLock is "off". An unlock lasts clipUnlockMin.
+  clipHistory: true,
+  clipFree: 50,
+  clipLock: "mac",
+  clipUnlockMin: 5,
+  clipRaycast: true,
   tools: {
     awake: true,
     files: true,
@@ -92,6 +104,11 @@ class SettingsStore {
   }
 }
 
+function deskTitle(prefs) {
+  const name = String((prefs && prefs.ownerName) || "").trim();
+  return name ? `${name} Desk` : "Koveh Desk";
+}
+
 function defaultSettingsPath(userDataDir) {
   return path.join(userDataDir || path.join(os.homedir(), ".koveh-desk"), "prefs.json");
 }
@@ -100,4 +117,5 @@ module.exports = {
   DEFAULTS,
   SettingsStore,
   defaultSettingsPath,
+  deskTitle,
 };

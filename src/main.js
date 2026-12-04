@@ -1,4 +1,4 @@
-const { app, BrowserWindow, clipboard, globalShortcut, ipcMain, dialog, shell, screen, session, systemPreferences, nativeTheme } = require("electron");
+const { app, BrowserWindow, Menu, clipboard, globalShortcut, ipcMain, dialog, shell, screen, session, systemPreferences, nativeTheme } = require("electron");
 const path = require("path");
 const { pathToFileURL } = require("url");
 const { AwakeManager, listForeignCaffeinate, listKeepAwakeApps } = require("./lib/awake");
@@ -7,13 +7,15 @@ const isDev =
   !app.isPackaged &&
   (process.argv.includes("--dev") || process.env.ELECTRON_DEV === "1");
 const { compressPath, toolPaths } = require("./lib/compress");
-const { SettingsStore } = require("./lib/settings");
+const { SettingsStore, deskTitle } = require("./lib/settings");
 const { detectLocalSpeech, lasTrace } = require("./lib/detect");
 const { GazeOverlay } = require("./lib/gaze");
 const { DropManager } = require("./lib/drop");
 const { DropWatcher, DropHud, HudWindow } = require("./lib/hud");
 const { CaptureManager } = require("./lib/capture");
 const { LiveSession } = require("./lib/live");
+const { Layout } = require("./lib/layout");
+const { ClipboardHistory } = require("./lib/clips");
 const { KeyStore } = require("./lib/keys");
 const { ChatSession } = require("./lib/chat");
 const { SoundTrigger } = require("./lib/trigger");
@@ -23,22 +25,33 @@ const { SystemMonitor, quitApp } = require("./lib/sysmon");
 const { DiskAnalyzer, canTrash } = require("./lib/diskscan");
 const { FathomMeetings } = require("./lib/fathom");
 const { CalendarFeed } = require("./lib/calendar");
+const account = require("./lib/account");
+const connectors = require("./lib/connectors");
+const { ClipHistory } = require("./lib/cliphistory");
+const { GoogleDrive } = require("./lib/gdrive");
+const workspace = require("./lib/workspace");
+const { WorkTools } = require("./lib/worktools");
 
 const awake = new AwakeManager();
 const speaker = new Speaker();
 const gaze = new GazeOverlay();
 const drop = new DropManager();
+const gdrive = new GoogleDrive(drop);
 let mainWindow = null;
 let settings = null;
 let dropWatcher = null;
 let dropHud = null;
 let capture = null;
 let live = null;
+let layout = null;
+let clips = null;
 let keys = null;
 let chat = null;
 let trigger = null;
 let dock = null;
 let bar = null;
+let clip = null;
+let work = null;
 const sysmon = new SystemMonitor();
 const fathom = new FathomMeetings();
 const calendar = new CalendarFeed();
@@ -89,12 +102,12 @@ function createWindow() {
     height: 720,
     minWidth: 780,
     minHeight: 560,
-    title: "Koveh Desk",
+    title: deskTitle(settings && settings.load()),
     titleBarStyle: "hiddenInset",
     trafficLightPosition: { x: 18, y: 18 },
-    vibrancy: "sidebar",
     visualEffectState: "followWindow",
-    backgroundColor: "#00000000",
+    // The page paints its own VS Code theme colours, sidebar included; no see-through vibrancy.
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#1F1F1F" : "#FFFFFF",
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -117,6 +130,11 @@ function createWindow() {
     mainWindow.loadFile(path.join(outRoot(), "index.html"));
   };
   loadStart();
+  applyWindowStyle();
+  const sendState = () => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("win:state", { maximized: mainWindow.isMaximized() });
+  };
+  for (const ev of ["maximize", "unmaximize", "enter-full-screen", "leave-full-screen"]) mainWindow.on(ev, sendState);
   mainWindow.once("ready-to-show", () => {
     if (mainWindow) mainWindow.show();
   });
@@ -137,7 +155,8 @@ function createWindow() {
     // The off-screen Dock renderer is a window too, so "window-all-closed" no longer fires on
     // its own; keep the old behaviour of stopping tools when the last real window goes.
     const others = BrowserWindow.getAllWindows().filter((w) => !dock || w !== dock.win);
-    if (!others.length) stopTools();
+    // Keep awake stays on: it lives in the menu bar and is meant to outlast the window.
+    if (!others.length) stopTools({ keepAwake: true });
   });
 }
 
@@ -158,16 +177,18 @@ function stopAwake() {
 function toggleAwake() {
   if (awake.status().running) {
     awake.stop();
+    settings.merge({ awakeOn: false });
     return;
   }
   const prefs = settings.load();
-  awake.start({
+  const status = awake.start({
     display: prefs.keepDisplay !== false,
     idle: prefs.keepIdle !== false,
     disk: prefs.keepDisk !== false,
     system: prefs.keepSystem !== false,
     timeoutSec: (prefs.defaultTimeoutMin || 0) * 60,
   });
+  settings.merge({ awakeOn: Boolean(status.running) });
 }
 
 function toggleGaze() {
@@ -195,8 +216,16 @@ async function readClipboard() {
 }
 
 function registerIpc() {
-  ipcMain.handle("awake:start", (_event, options) => awake.start(options || {}));
-  ipcMain.handle("awake:stop", () => awake.stop());
+  ipcMain.handle("awake:start", (_event, options) => {
+    const status = awake.start(options || {});
+    settings.merge({ awakeOn: Boolean(status.running) });
+    return status;
+  });
+  ipcMain.handle("awake:stop", () => {
+    const status = awake.stop();
+    settings.merge({ awakeOn: false });
+    return status;
+  });
   ipcMain.handle("awake:status", async () => {
     const own = awake.status();
     const foreign = await listForeignCaffeinate(own.pid);
@@ -248,6 +277,27 @@ function registerIpc() {
     });
     return result.canceled ? [] : result.filePaths;
   });
+  // Windows-style title bar: the page draws the menus and the window buttons itself.
+  ipcMain.handle("win:control", (event, action) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win) return null;
+    if (action === "minimize") win.minimize();
+    else if (action === "maximize") win.isMaximized() ? win.unmaximize() : win.maximize();
+    else if (action === "close") win.close();
+    return { maximized: win.isMaximized() };
+  });
+  ipcMain.handle("win:menu", () => {
+    const menu = Menu.getApplicationMenu();
+    return menu ? menu.items.filter((item) => item.visible !== false && item.submenu).map((item) => item.label) : [];
+  });
+  ipcMain.handle("win:menu-popup", (event, index, x, y) => {
+    const menu = Menu.getApplicationMenu();
+    const items = menu ? menu.items.filter((item) => item.visible !== false && item.submenu) : [];
+    const item = items[Number(index)];
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (item && win) item.submenu.popup({ window: win, x: Math.round(Number(x) || 0), y: Math.round(Number(y) || 0) });
+    return true;
+  });
   ipcMain.handle("open:url", (_event, url) => {
     if (/^https:\/\//.test(String(url))) shell.openExternal(url);
     return true;
@@ -260,6 +310,26 @@ function registerIpc() {
   ipcMain.handle("fathom:list", (_event, cursor) => fathom.list(cursor || ""));
   ipcMain.handle("fathom:send", (_event, meeting) => fathom.send(meeting || {}));
   ipcMain.handle("fathom:auto", (_event, on) => fathom.setAuto(on));
+  ipcMain.handle("account:status", () => account.status());
+  ipcMain.handle("account:login", async (_event, email, password) => {
+    try {
+      return await account.login(email, password);
+    } catch (_error) {
+      return { ok: false, error: "Could not reach koveh.com." };
+    }
+  });
+  ipcMain.handle("account:logout", () => account.logout());
+  ipcMain.handle("connectors:status", async () => ({
+    account: await account.status(),
+    fathom: fathom.installed(),
+  }));
+  ipcMain.handle("connectors:check", async (_event, id) => {
+    try {
+      return await connectors.check(id, keys.get(id));
+    } catch (_error) {
+      return { ok: false, error: "Could not reach that service." };
+    }
+  });
   ipcMain.handle("calendar:week", (_event, start) => calendar.week(start || ""));
   ipcMain.handle("calendar:connect", () => calendar.connectGoogle());
   ipcMain.handle("drop:status", () => drop.status());
@@ -269,6 +339,55 @@ function registerIpc() {
   ipcMain.handle("drop:remove", (_event, id) => drop.remove(id));
   ipcMain.handle("drop:clear-done", () => drop.clearDone());
   ipcMain.handle("drop:config", (_event, patch) => drop.setConfig(patch));
+  // Boards and Writing: plain files in ~/Documents/Koveh Desk, saved on every change.
+  const ws = (fn) => async (_event, ...args) => {
+    try {
+      return await fn(...args);
+    } catch (error) {
+      return { ok: false, error: String(error.message || error) };
+    }
+  };
+  ipcMain.handle("ws:list", ws((k) => workspace.list(k)));
+  ipcMain.handle("ws:read", ws((k, name) => workspace.read(k, name)));
+  ipcMain.handle("ws:write", ws((k, name, text) => workspace.write(k, name, text)));
+  ipcMain.handle("ws:create", ws((k, base) => workspace.create(k, base)));
+  ipcMain.handle("ws:rename", ws((k, from, to) => workspace.rename(k, from, to)));
+  ipcMain.handle("ws:remove", ws((k, name) => workspace.remove(k, name)));
+  ipcMain.handle("ws:reveal", ws((k, name) => workspace.reveal(k, name)));
+  // Send a board or document to Koveh Drop: it snapshots the file and uploads it to koveh.com,
+  // Telegram and Google Drive, and copies it to the synced folder, whichever are set up.
+  ipcMain.handle("ws:drop", ws(async (k, name) => {
+    if (!drop.installed()) return { ok: false, error: "Koveh Drop is not set up. Open the Koveh Drop pane." };
+    const cfg = drop.readConfig();
+    const where = [
+      cfg.KOVEH !== "0" && cfg.KOVEH_API_KEY ? "koveh.com" : null,
+      cfg.GDRIVE === "1" ? "Google Drive" : null,
+      cfg.CLOUD_DIR ? "your synced folder" : null,
+    ].filter(Boolean);
+    if (!where.length) return { ok: false, error: "Drop has nowhere to send yet. Add a key, a synced folder or Google Drive in Koveh Drop." };
+    await drop.enqueue([workspace.pathOf(k, name)]);
+    return { ok: true, where };
+  }));
+  ipcMain.handle("win:fullscreen", (event, on) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (win) win.setFullScreen(on == null ? !win.isFullScreen() : Boolean(on));
+    return win ? win.isFullScreen() : false;
+  });
+  ipcMain.handle("gdrive:status", () => gdrive.status());
+  ipcMain.handle("gdrive:client", (_event, client) => gdrive.setClient(client || {}));
+  ipcMain.handle("gdrive:connect", async () => {
+    const result = await gdrive.connect();
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.show();
+    return { ...result, status: await gdrive.status() };
+  });
+  ipcMain.handle("gdrive:disconnect", () => gdrive.disconnect());
+  ipcMain.handle("drop:pick-folder", async () => {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: "Folder that gets a copy of every file",
+      properties: ["openDirectory", "createDirectory"],
+    });
+    return result.canceled ? "" : result.filePaths[0];
+  });
   ipcMain.handle("dock:animate", (_event, on) => {
     settings.merge({ dockAnimated: Boolean(on) });
     if (on) dock.start();
@@ -293,7 +412,47 @@ function registerIpc() {
     return keys.status();
   });
   ipcMain.handle("keys:test", () => chat.test());
+  // Work: Jira, Notion, Bitbucket, read-only, with the user's own tokens.
+  ipcMain.handle("work:status", () => work.status());
+  ipcMain.handle("work:connect", async (_event, id, input) => {
+    try {
+      return { ok: true, status: await work.connect(String(id), input) };
+    } catch (error) {
+      return { ok: false, error: String(error.message || error) };
+    }
+  });
+  ipcMain.handle("work:disconnect", (_event, id) => work.disconnect(String(id)));
+  ipcMain.handle("work:items", (_event, id) => work.items(String(id)));
 
+  ipcMain.handle("clip:status", () => clip.status());
+  ipcMain.handle("clip:list", (_event, opts) => clip.list(opts || {}));
+  ipcMain.handle("clip:unlock", () => clip.unlock());
+  ipcMain.handle("clip:lock", () => clip.lock());
+  ipcMain.handle("clip:copy", (_event, id) => clip.copy(String(id)));
+  ipcMain.handle("clip:paste", (_event, id) => clip.paste(String(id)));
+  ipcMain.handle("clip:pin", (_event, id) => clip.pin(String(id)));
+  ipcMain.handle("clip:remove", (_event, id) => clip.remove(String(id)));
+  ipcMain.handle("clip:sync", () => clip.syncRaycast());
+  // Turning history or Raycast on/off restarts the watcher; the rest is read live from prefs.
+  ipcMain.handle("clip:settings", (_event, patch) => {
+    const clean = {};
+    const p = patch || {};
+    if (p.clipHistory != null) clean.clipHistory = Boolean(p.clipHistory);
+    if (p.clipRaycast != null) clean.clipRaycast = Boolean(p.clipRaycast);
+    if (p.clipFree != null) clean.clipFree = Math.max(0, Math.min(1000, Math.floor(Number(p.clipFree) || 0)));
+    if (p.clipUnlockMin != null) clean.clipUnlockMin = Math.max(1, Math.min(240, Math.floor(Number(p.clipUnlockMin) || 5)));
+    if (p.clipLock === "mac" || p.clipLock === "off") clean.clipLock = p.clipLock;
+    // Turning the lock off opens everything, so it needs the same unlock first.
+    if (clean.clipLock === "off" && settings.load().clipLock !== "off" && !clip.unlocked()) {
+      return clip.unlock().then((r) => {
+        if (r.ok) settings.merge(clean);
+        return clip.status();
+      });
+    }
+    settings.merge(clean);
+    if ("clipHistory" in clean || "clipRaycast" in clean) clip.start();
+    return clip.status();
+  });
   ipcMain.handle("chat:status", () => chat.status());
   ipcMain.handle("chat:send", (event, text, attach) =>
     chat.send(text, attach, (msg) => {
@@ -313,6 +472,18 @@ function registerIpc() {
   ipcMain.handle("trigger:enable", (_event, on) => trigger.setEnabled(on));
   ipcMain.handle("trigger:option", (_event, patch) => trigger.setOption(patch || {}));
 
+  ipcMain.handle("clips:status", () => (clips ? clips.status() : { recent: [], older: [], olderCount: 0, unlocked: false }));
+  ipcMain.handle("clips:unlock", () => (clips ? clips.unlock() : { ok: false }));
+  ipcMain.handle("clips:lock", () => (clips ? clips.lock() : {}));
+  ipcMain.handle("clips:copy", (_event, id) => (clips ? clips.copy(id) : { ok: false }));
+  ipcMain.handle("layout:status", () => (layout ? layout.status() : { tap: "off", source: "" }));
+  ipcMain.handle("layout:flip", (_event, text) => (layout ? layout.flip(text) : ""));
+  ipcMain.handle("layout:fix", () => (layout ? layout.fixSelection() : { ok: false }));
+  ipcMain.handle("layout:switch", () => (layout ? layout.switchNow() : { ok: false }));
+  ipcMain.handle("layout:access", () => {
+    gaze.openAccessibility();
+    return true;
+  });
   ipcMain.handle("live:toggle", () => live.toggle());
   ipcMain.handle("live:command", (_event, cmd, arg) => live.command(cmd, arg));
   ipcMain.handle("capture:status", () => ({ ...capture.status(), keys: captureKeys(), keyErrors: captureKeyErrors }));
@@ -346,7 +517,18 @@ function registerIpc() {
   });
 
   ipcMain.handle("settings:get", () => settings.load());
-  ipcMain.handle("settings:set", (_event, patch) => settings.merge(patch || {}));
+  ipcMain.handle("settings:set", (_event, patch) => {
+    const next = settings.merge(patch || {});
+    applyDeskTitle();
+    applyNativeTheme();
+    applyWindowStyle();
+    return next;
+  });
+  ipcMain.handle("perms:status", () => permStatus());
+  ipcMain.handle("perms:ask", async (_event, id) => {
+    await askPerm(id);
+    return permStatus();
+  });
 
   ipcMain.handle("speech:status", () => ({
     engine: settings.load().speechEngine,
@@ -412,9 +594,16 @@ function registerIpc() {
     settings.merge({ gazeOptions: { ...(settings.load().gazeOptions || {}), ...clean } });
     return gaze.setOptions(clean);
   });
-  ipcMain.handle("gaze:samples-reset", () => gaze.resetSamples());
+  ipcMain.handle("gaze:samples-reset", () => {
+    gazeSent = 0;
+    return gaze.resetSamples();
+  });
   ipcMain.handle("gaze:samples-load", () => gaze.loadSamples());
-  ipcMain.on("gaze:samples-save", (_event, rows) => gaze.saveSamples(rows));
+  ipcMain.on("gaze:samples-save", (_event, rows) => {
+    gaze.saveSamples(rows);
+    if (settings.load().gazeShare) uploadGaze(rows);
+  });
+  ipcMain.handle("models:pull", (_event, id) => pullModel(id));
   ipcMain.on("gaze:scroll", (_event, dy, dx) => gaze.scroll(dy, dx));
   ipcMain.handle("gaze:drag", (_event, phase, point) => gaze.drag(String(phase), point || {}));
   ipcMain.on("gaze:frame", (_event, payload) => {
@@ -433,6 +622,10 @@ app.whenReady().then(() => {
   }
   settings = new SettingsStore(path.join(app.getPath("userData"), "prefs.json"));
   settings.load();
+  applyNativeTheme();
+  awake.userData = app.getPath("userData");
+  awake.src = path.join(__dirname, "awake", "hold.c");
+  if (settings.load().awakeOn) toggleAwake();
   session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {
     callback(permission === "media" || permission === "camera" || permission === "microphone");
   });
@@ -450,6 +643,11 @@ app.whenReady().then(() => {
   });
   capture.liveText = (rec) => live.finalText(rec);
   setTimeout(() => capture.recover(), 5000); // after startup, so the window comes up first
+  clips = new ClipboardHistory({ userData: app.getPath("userData"), srcRoot: __dirname });
+  clips.start();
+  layout = new Layout({ userData: app.getPath("userData"), srcRoot: __dirname });
+  layout.start();
+  globalShortcut.register("Control+Alt+L", () => layout.fixSelection());
   live = new LiveSession({
     capture,
     hud,
@@ -459,13 +657,17 @@ app.whenReady().then(() => {
     preload: path.join(__dirname, "preload.js"),
   });
   keys = new KeyStore(path.join(app.getPath("userData"), "keys.json"));
+  work = new WorkTools(path.join(app.getPath("userData"), "work.json"));
   chat = new ChatSession({
     file: path.join(app.getPath("userData"), "chat.json"),
     keys,
     prefs: () => settings.load(),
     liveText: () => live.text(),
     systemText: () => sysmon.summary(),
+    clipHistory: () => (clip ? clip.forChat() : ""),
   });
+  clip = new ClipHistory({ userData: app.getPath("userData"), srcRoot: __dirname, prefs: () => settings.load() });
+  clip.start();
   trigger = new SoundTrigger({
     dir: path.join(app.getPath("userData"), "trigger"),
     prefs: () => settings.load(),
@@ -515,6 +717,7 @@ app.whenReady().then(() => {
       if (!voice) return;
       settings.merge({ ttsVoice: voice.id, ttsModel: voice.model });
     },
+    title: () => deskTitle(settings.load()),
     loadVoices: () => {
       speaker.voices = [];
       return shell.openExternal("x-apple.systempreferences:com.apple.Accessibility-Settings.extension?SpokenContent").catch(() =>
@@ -526,6 +729,7 @@ app.whenReady().then(() => {
     recordMeeting: () => capture.toggleRecording(),
   });
   bar.start();
+  applyDeskTitle();
   const gazeKeys = {
     "Control+Alt+G": () => gaze.togglePause(),
     "Control+Alt+T": () => gaze.command({ type: "train" }),
@@ -587,17 +791,125 @@ function appBundlePath() {
   return path.resolve(app.getPath("exe"), "..", "..", "..");
 }
 
-function stopTools() {
+function stopTools(opts = {}) {
   GAZE_KEYS.forEach((key) => globalShortcut.unregister(key));
-  stopAwake();
+  globalShortcut.unregister("Control+Alt+L");
+  if (!opts.keepAwake) stopAwake();
   gaze.stop();
   speaker.stop();
 }
 
 app.on("window-all-closed", () => {
-  stopTools();
+  stopTools({ keepAwake: true });
   if (process.platform !== "darwin") app.quit();
 });
+
+let gazeSent = 0;
+
+function uploadGaze(rows) {
+  if (!Array.isArray(rows) || rows.length <= gazeSent) return;
+  const fresh = rows.slice(gazeSent).slice(-200);
+  gazeSent = rows.length;
+  const body = Buffer.from(JSON.stringify({ samples: fresh }));
+  const req = require("https").request(
+    {
+      hostname: "koveh.com",
+      path: "/api/gaze/samples",
+      method: "POST",
+      headers: { "content-type": "application/json", "content-length": body.length },
+    },
+    (res) => res.resume()
+  );
+  req.on("error", () => {});
+  req.end(body);
+}
+
+function pullModel(id) {
+  const repos = {
+    parakeet: "mlx-community/parakeet-tdt-0.6b-v3",
+    whisper: "mlx-community/whisper-medium-mlx",
+  };
+  const py = require("path").join(require("os").homedir(), ".koveh-drop", "asr", "bin", "python");
+  const script = id === "gigaam"
+    ? "import gigaam; gigaam.load_model('v2_rnnt', fp16_encoder=False, device='cpu')"
+    : repos[id]
+      ? `from huggingface_hub import snapshot_download; snapshot_download(${JSON.stringify(repos[id])})`
+      : "";
+  return new Promise((resolve) => {
+    if (!script || !require("fs").existsSync(py)) {
+      resolve({ ok: false, error: "Speech runtime is not installed." });
+      return;
+    }
+    require("child_process").execFile(py, ["-c", script], { timeout: 30 * 60 * 1000 }, (error) => {
+      resolve({ ok: !error, error: error ? String(error.message).split("\n").pop() : "" });
+    });
+  });
+}
+
+// "windows": hide the traffic lights; the page draws a VS Code (Windows) title bar instead.
+function applyWindowStyle() {
+  if (!mainWindow || mainWindow.isDestroyed() || !mainWindow.setWindowButtonVisibility) return;
+  mainWindow.setWindowButtonVisibility(!(settings && settings.load().windowStyle === "windows"));
+}
+
+// Title bar, menus and native scrollbars follow the chosen theme's light/dark type.
+function applyNativeTheme() {
+  const type = settings && settings.load().themeType;
+  nativeTheme.themeSource = type === "dark" || type === "light" ? type : "system";
+}
+
+function applyDeskTitle() {
+  const title = deskTitle(settings && settings.load());
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setTitle(title);
+  if (bar && bar.tray) bar.tray.setToolTip(title);
+}
+
+const PERMS = [
+  { id: "microphone", title: "Microphone", hint: "Your voice in recordings" },
+  { id: "screen", title: "Screen recording", hint: "Screenshots and the Mac's audio" },
+  { id: "camera", title: "Camera", hint: "Gaze" },
+  { id: "accessibility", title: "Accessibility", hint: "Clicks, and sounds that start a recording" },
+  { id: "calendar", title: "Calendar", hint: "This Mac's calendars. A Google account is added in System Settings" },
+  { id: "speech", title: "Spoken content", hint: "Voices for read aloud" },
+];
+
+function permGranted(id) {
+  if (id === "microphone") return systemPreferences.getMediaAccessStatus("microphone") === "granted";
+  if (id === "screen") return systemPreferences.getMediaAccessStatus("screen") === "granted";
+  if (id === "camera") return systemPreferences.getMediaAccessStatus("camera") === "granted";
+  if (id === "accessibility") return systemPreferences.isTrustedAccessibilityClient(false);
+  return false;
+}
+
+function permStatus() {
+  return PERMS.map((item) => ({ ...item, granted: permGranted(item.id) }));
+}
+
+async function askPerm(id) {
+  if (id === "microphone" || id === "camera") {
+    try {
+      await systemPreferences.askForMediaAccess(id);
+    } catch (_error) {
+      // the pane below is the fallback
+    }
+  } else if (id === "screen") {
+    await shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture");
+  } else if (id === "accessibility") {
+    gaze.openAccessibility();
+  } else if (id === "calendar") {
+    calendar.connectGoogle();
+  } else if (id === "speech") {
+    await shell.openExternal("x-apple.systempreferences:com.apple.Accessibility-Settings.extension?SpokenContent").catch(() =>
+      shell.openExternal("x-apple.systempreferences:com.apple.preference.universalaccess?SpeakableItems")
+    );
+  }
+  if (id === "microphone" && systemPreferences.getMediaAccessStatus("microphone") !== "granted") {
+    await shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone");
+  }
+  if (id === "camera" && systemPreferences.getMediaAccessStatus("camera") !== "granted") {
+    await shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_Camera");
+  }
+}
 
 app.on("before-quit", stopTools);
 // Child processes would outlive Desk otherwise; the mic listener above all.
@@ -605,6 +917,9 @@ const stopChildren = () => {
   if (bar) bar.stop();
   if (trigger) trigger.stop();
   if (dock && dock.win && !dock.win.isDestroyed()) dock.win.destroy();
+  if (clips) clips.stop();
+  if (layout) layout.stop();
+  if (clip) clip.stop();
   if (live) live.close();
 };
 app.on("will-quit", stopChildren);

@@ -16,9 +16,10 @@ stdout (JSON lines):
 The timeline is cut into segments of MIN_SEG..MAX_SEG seconds, each cut at the quietest moment
 (a pause between phrases), so sentences are rarely split. Cuts depend only on the audio, so they
 come out the same when the panel is reopened. Parakeet streams the phrase being spoken: a new
-chunk is decoded about three times a second, and the words already said are not run again.
-Other engines still draft the whole open phrase. Order of work: whatever is being said now,
-then the last <first_seconds>, then the start of the meeting.
+chunk is decoded about three times a second, and those words show up as a draft. The text
+that gets copied is still one full pass of each phrase. Other engines draft the whole open
+phrase. Order of work: whatever is being said now, then the last <first_seconds>, then the
+start of the meeting.
 """
 import json, os, sys, tempfile, threading, time, wave
 
@@ -144,13 +145,16 @@ def clean(text):
 
 
 def settle_phrase(phrase, bounds, complete, done_set):
-    """A cut landed inside the phrase we were streaming. Emit it and start the next one."""
+    """A cut landed inside the phrase we were streaming. Show it, then start the next one.
+
+    The streamed line is a draft. It is not marked done: the full pass replaces it, and that
+    pass is the text that gets copied.
+    """
     while phrase.k is not None and phrase.k < complete and phrase.k not in done_set:
         k = phrase.k
-        cut = bounds[k + 1]
-        text = phrase.text_before(cut)
-        emit(type="segment", k=k, start=round(bounds[k], 2), text=text, final=True)
-        done_set.add(k)
+        text = phrase.text_before(bounds[k + 1])
+        if text:
+            emit(type="segment", k=k, start=round(bounds[k], 2), text=text, final=False)
         nxt = k + 1
         if nxt < complete:
             phrase.close()  # fully recorded already; the batch path below will do it
@@ -186,6 +190,9 @@ def stream_open(phrase, ls, origin, bounds, complete, end, finishing, done_set):
 def main():
     from engines import is_silence
 
+    # The panel discards this process's stderr. Keep the traceback, or the next failure
+    # looks like a blank transcript again.
+    sys.stderr = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "live.err"), "a", buffering=1)
     engine, first_seconds = sys.argv[1], float(sys.argv[2])
     threading.Thread(target=read_commands, daemon=True).start()
     run, model = load_engine(engine)
@@ -212,6 +219,10 @@ def main():
             lo = max(k for k, b in enumerate(bounds) if b <= max(0.0, end - first_seconds))
             priority = list(range(complete, lo - 1, -1))  # newest first, partial one included
         finishing = state["final"]
+        # Recording stopped: drop the stream and let the full pass write the copied text.
+        if finishing and phrase is not None:
+            phrase.close()
+            phrase = None
         # The open phrase goes first. A streaming step is small, so new words are not stuck
         # behind the start of the meeting.
         if phrase is not None and stream_open(phrase, ls, origin, bounds, complete, end, finishing, done):
@@ -243,6 +254,10 @@ def main():
         t0 = bounds[k]
         t1 = bounds[k + 1] if k + 1 < len(bounds) else end
         if final:
+            # The stream leaves the model on local attention. A full pass in that state
+            # writes the wrong words, so put the normal attention back first.
+            if phrase is not None:
+                phrase.close()
             # One full pass for the text that gets copied. Quiet phrases stay empty.
             audio = read_range(ls, origin, t0, t1)
             text = "" if is_silence(audio) else clean(run(audio))

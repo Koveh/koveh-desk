@@ -6,65 +6,23 @@
   font-display: swap;
 }
 
-/* macOS System Settings look. Light by default, dark follows the system.
-   --accent is replaced at boot with the user's macOS accent color. */
+/* Colours come from VS Code's own theme files: themes.css is generated from
+   vendor/vscode-themes by scripts/vscode-themes.js and loaded after this file.
+   Only shape and motion tokens live here. */
 :root {
-  color-scheme: light dark;
-  --accent: #0a84ff;
-  --on-accent: #fff;
-  --bg-sidebar: rgb(236 236 236 / 0.55);
-  --bg-content: #f5f5f7;
-  --bg-group: #fff;
-  --bg-hover: rgb(0 0 0 / 0.05);
-  --bg-press: rgb(0 0 0 / 0.09);
-  --bg-field: #fff;
-  --text: #1d1d1f;
-  --text-2: rgb(60 60 67 / 0.66);
-  --text-3: rgb(60 60 67 / 0.4);
-  --hair: rgb(0 0 0 / 0.09);
-  --hair-strong: rgb(0 0 0 / 0.16);
-  --track: rgb(0 0 0 / 0.11);
-  --btn: #fff;
-  --btn-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.16), 0 0.5px 1.5px rgb(0 0 0 / 0.14);
-  --green: #34c759;
-  --orange: #ff9500;
-  --red: #ff3b30;
-  --radius-group: 12px;
-  --radius-control: 7px;
+  --radius-group: 4px;
+  --radius-control: 2px;
   --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
   --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
-  --sidebar-tint: rgb(255 255 255 / 0.32);
-  --sidebar-edge: inset 0 0 0 0.5px rgb(255 255 255 / 0.7), 0 0 0 0.5px rgb(0 0 0 / 0.08);
-  --sidebar-shadow: 0 2px 14px rgb(0 0 0 / 0.08);
-  --tile: color-mix(in srgb, var(--accent) 13%, transparent);
-  --focus: 0 0 0 3.5px color-mix(in srgb, var(--accent) 42%, transparent);
+  --tile: color-mix(in srgb, var(--accent) 16%, transparent);
+  --focus: 0 0 0 1px var(--focus-color);
+  --btn-shadow: none;
+  --sidebar-tint: var(--bg-sidebar);
+  --sidebar-edge: none;
+  --sidebar-shadow: none;
+  --bot-ink: var(--text);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg-sidebar: rgb(40 40 42 / 0.5);
-    --bg-content: #1e1e1e;
-    --bg-group: #2a2a2b;
-    --bg-hover: rgb(255 255 255 / 0.06);
-    --bg-press: rgb(255 255 255 / 0.1);
-    --bg-field: rgb(255 255 255 / 0.06);
-    --text: #f5f5f7;
-    --text-2: rgb(235 235 245 / 0.62);
-    --text-3: rgb(235 235 245 / 0.34);
-    --hair: rgb(255 255 255 / 0.08);
-    --hair-strong: rgb(255 255 255 / 0.16);
-    --track: rgb(255 255 255 / 0.16);
-    --btn: rgb(255 255 255 / 0.14);
-    --btn-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.06), 0 0.5px 1px rgb(0 0 0 / 0.3);
-    --green: #30d158;
-    --orange: #ff9f0a;
-    --red: #ff453a;
-    --sidebar-tint: rgb(255 255 255 / 0.04);
-    --sidebar-edge: inset 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.5);
-    --sidebar-shadow: 0 2px 18px rgb(0 0 0 / 0.35);
-    --tile: color-mix(in srgb, var(--accent) 22%, transparent);
-  }
-}
 
 * {
   box-sizing: border-box;
@@ -82,8 +40,7 @@ html {
 }
 
 body {
-  /* Transparent so the window's sidebar vibrancy shows through. */
-  background: transparent;
+  background: var(--bg-content);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
   font-size: 13px;
@@ -208,25 +165,17 @@ p {
 
 .brand-mark {
   display: grid;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
   place-items: center;
-  border-radius: 9px;
-  background: linear-gradient(180deg, #fbf8e9, #efe8c6);
-  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.12);
 }
 
 /* Animated avatar (scripts/static-ui/bot.js). Ink flips to light in dark mode where the bot sits
    on the page background; on the cream tiles it stays black. */
-:root {
-  --bot-ink: #0a0a0c;
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bot-ink: #f5f5f7;
-  }
-}
+
+
 
 .bot {
   display: inline-block;
@@ -295,7 +244,10 @@ p {
   background: #f2efe2;
 }
 
-.brand-mark .avatar-body,
+.brand-mark .avatar-body {
+  fill: var(--sidebar-fg);
+}
+
 .icon-avatar .avatar-body {
   fill: #0a0a0c;
 }
@@ -709,12 +661,14 @@ p {
   min-width: 22px;
   height: 22px;
   place-items: center;
-  border-radius: 6px;
+  border-radius: 5px;
   padding: 0 5px;
-  background: var(--btn);
-  box-shadow: var(--btn-shadow);
+  background: var(--bg-field);
+  color: var(--field-fg);
+  box-shadow: inset 0 0 0 1px var(--field-border), inset 0 -1px 0 var(--field-border);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1;
 }
 
 .row-main {
@@ -1030,11 +984,9 @@ p {
   margin-top: 2px;
 }
 
-@media (prefers-color-scheme: dark) {
-  .msg-bot .avatar-body,
-  .chat-empty .avatar-body {
-    fill: #f5f5f7;
-  }
+.msg-bot .avatar-body,
+.chat-empty .avatar-body {
+  fill: var(--text);
 }
 
 .msg-body {
@@ -1355,7 +1307,682 @@ p {
   color: var(--text-3);
 }
 
+.onboard {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 32px;
+}
+
+.onboard .card {
+  width: min(560px, 100%);
+}
+
+.onboard .field {
+  width: 100%;
+  height: 28px;
+}
+.onboard .group .field { width: 220px; }
+
 .crumb:last-child {
   color: var(--text);
   font-weight: 600;
 }
+
+/* Clipboard history */
+.clip-row { align-items: flex-start; }
+.clip-main { min-width: 0; flex: 1; }
+.clip-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 7.5em;
+  overflow: hidden;
+}
+.clip-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+
+/* ------------------------------------------------------------------------------------------
+   VS Code look. Shapes follow the VS Code workbench: a docked side bar, square list rows with
+   the list selection colours, 2px controls with 1px borders, checkboxes instead of switches,
+   focusBorder outlines. Colours are the theme's own (themes.css).
+   ------------------------------------------------------------------------------------------ */
+
+::-webkit-scrollbar-thumb { background: var(--scrollbar) !important; border-radius: 0 !important; border: 0 !important; }
+::-webkit-scrollbar-track { background: transparent !important; }
+
+:focus-visible {
+  outline: 1px solid var(--focus-color) !important;
+  outline-offset: -1px;
+  box-shadow: none !important;
+}
+
+a, .md a { color: var(--link); }
+
+/* Side bar: docked, full height, the theme's sideBar colours. */
+.sidebar {
+  width: 240px;
+  margin: 0;
+  border-radius: 0;
+  background: var(--bg-sidebar);
+  color: var(--sidebar-fg);
+  box-shadow: inset -1px 0 0 var(--sidebar-border);
+  padding: 44px 0 10px;
+}
+.brand { padding: 2px 16px 12px; }
+.search { margin: 0 12px 8px; }
+.search input {
+  height: 26px;
+  border-radius: var(--radius-control);
+  background: var(--bg-field);
+  color: var(--field-fg);
+  box-shadow: inset 0 0 0 1px var(--field-border);
+}
+.search input:focus { box-shadow: inset 0 0 0 1px var(--focus-color); }
+.nav { gap: 0; }
+.nav-section {
+  padding: 12px 16px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sidebar-title);
+  opacity: 0.8;
+}
+.nav button {
+  min-height: 26px;
+  gap: 8px;
+  border-radius: 0;
+  padding: 0 16px;
+  color: inherit;
+  transition: none;
+}
+.nav button:hover { background: var(--bg-hover); }
+.nav button[aria-current="page"] {
+  background: var(--bg-select);
+  color: var(--on-select);
+  outline: 1px solid var(--select-outline);
+  outline-offset: -1px;
+}
+.nav .badge, .nav button[aria-current="page"] .badge {
+  border-radius: 11px;
+  background: var(--badge-bg);
+  color: var(--badge-fg);
+}
+/* Monochrome icons, like codicons, unless Settings > Icons is "Colorful". */
+html:not([data-icons="color"]) .nav .icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none;
+  color: currentColor;
+  opacity: 0.9;
+}
+html:not([data-icons="color"]) .nav .icon svg { width: 16px; height: 16px; }
+.sidebar-foot { padding: 8px 16px 0; color: var(--text-2); }
+
+/* Editor area */
+.toolbar {
+  height: 35px;
+  padding: 0 24px;
+  background: var(--bg-content);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+.toolbar-scrolled { box-shadow: 0 1px 0 var(--hair); }
+.page { max-width: 760px; gap: 20px; padding: 8px 24px 48px; }
+.page-enter { animation: none; }
+
+/* Page header like the Settings editor: left-aligned title and description. */
+.hero {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 0 8px;
+  text-align: left;
+  background: none !important;
+  box-shadow: none !important;
+}
+.hero .icon-lg {
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border-radius: 4px;
+  box-shadow: none;
+}
+html:not([data-icons="color"]) .hero .icon-lg {
+  background: none !important;
+  color: var(--text);
+}
+.hero .icon-lg svg { width: 32px; height: 32px; }
+.hero-title { font-size: 26px; font-weight: 600; letter-spacing: 0; }
+.hero-sub { max-width: none; color: var(--text-2); }
+
+/* Groups: flat boxes with a 1px border instead of rounded System Settings cards. */
+.card, .group {
+  border-radius: var(--radius-group);
+  background: var(--bg-group);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.group-label {
+  margin: 0 0 6px 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.group-foot { margin: 6px 2px 0; }
+.group-row + .group-row::before { height: 1px; background: var(--hair); }
+
+/* Buttons: VS Code button / secondary button. */
+.btn {
+  height: 26px;
+  border-radius: var(--radius-control);
+  padding: 0 12px;
+  background: var(--btn);
+  color: var(--btn-fg);
+  box-shadow: inset 0 0 0 1px var(--button-border);
+  font-weight: 400;
+  transition: none;
+}
+.btn:hover:not(:disabled) { background: var(--btn-hover); }
+.btn:active:not(:disabled) { filter: none; transform: none; }
+.btn-primary { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 0 0 1px var(--button-border); }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-ghost { background: transparent; box-shadow: none; color: var(--link); }
+.btn-ghost:hover:not(:disabled) { background: var(--bg-hover); }
+.btn-danger { color: var(--red); }
+.btn-sm { height: 22px; padding: 0 8px; }
+.btn-lg { height: 28px; padding: 0 14px; }
+
+/* Inputs */
+.field, .composer-input {
+  border-radius: var(--radius-control);
+  background: var(--bg-field);
+  color: var(--field-fg);
+  box-shadow: inset 0 0 0 1px var(--field-border);
+}
+.field { height: 26px; padding: 0 6px; }
+textarea.field { width: 100%; box-sizing: border-box; height: auto; min-height: 72px; padding: 6px; line-height: 1.45; resize: vertical; }
+.layout-out { min-height: 22px; font-size: 15px; user-select: text; }
+.layout-out:empty::before { content: "The fixed text shows here."; color: var(--text-3); font-size: 13px; }
+.field:focus { box-shadow: inset 0 0 0 1px var(--focus-color); }
+.select {
+  height: 24px;
+  border-radius: var(--radius-control);
+  background: var(--dropdown-bg);
+  box-shadow: inset 0 0 0 1px var(--dropdown-border);
+}
+input[type="range"] { accent-color: var(--accent); }
+
+/* Switches become VS Code checkboxes. */
+.switch {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  background: var(--checkbox-bg);
+  box-shadow: inset 0 0 0 1px var(--checkbox-border);
+  transition: none;
+}
+.switch-on { background: var(--checkbox-bg); }
+.switch-thumb { display: none; }
+.switch-on::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  background: var(--checkbox-fg);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M14.43 3.85 6 12.28 1.57 7.85l.71-.7L6 10.87l7.72-7.72z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Chips are VS Code input toggles (like Match Case). */
+.chip {
+  height: 22px;
+  border-radius: 3px;
+  padding: 0 8px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hair-strong);
+}
+.chip-on {
+  background: var(--toggle-bg);
+  box-shadow: inset 0 0 0 1px var(--toggle-border);
+  color: var(--toggle-fg);
+}
+
+/* Segmented control: tabs with the list selection. */
+.segmented { border-radius: var(--radius-control); padding: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--hair-strong); }
+.seg { height: 24px; border-radius: 0; padding: 0 12px; font-weight: 400; }
+.seg-on { background: var(--bg-select); color: var(--on-select); box-shadow: none; }
+
+.bubble { border-radius: 4px; }
+.composer { box-shadow: inset 0 0 0 1px var(--hair); }
+.md code, .md pre { background: var(--bg-group); border-radius: 3px; }
+
+/* Theme picker: VS Code's Color Theme list. */
+.theme-list { display: flex; flex-direction: column; }
+.theme-head {
+  padding: 8px 14px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.theme-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  border: 0;
+  padding: 0 14px;
+  background: transparent;
+  text-align: left;
+}
+.theme-item:hover { background: var(--bg-hover); }
+.theme-item[aria-current="true"] { background: var(--bg-select); color: var(--on-select); outline: 1px solid var(--select-outline); outline-offset: -1px; }
+.theme-item .theme-check { margin-left: auto; font-size: 12px; }
+.theme-preview {
+  display: grid;
+  grid-template-columns: 9px 1fr;
+  width: 44px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--hair);
+}
+.theme-preview b { display: block; }
+.theme-preview span { position: relative; display: block; }
+.theme-preview span i { position: absolute; left: 5px; right: 8px; height: 2px; border-radius: 1px; }
+.theme-preview span i:nth-child(1) { top: 5px; }
+.theme-preview span i:nth-child(2) { top: 10px; right: 16px; opacity: 0.6; }
+.theme-preview span u { position: absolute; right: 4px; bottom: 4px; width: 9px; height: 5px; border-radius: 1px; }
+
+
+/* ------------------------------------------------------------------------------------------
+   Window style. "mac": traffic lights over the side bar. "win": VS Code's Windows title bar.
+   ------------------------------------------------------------------------------------------ */
+.frame { display: flex; height: 100%; flex-direction: column; }
+.frame > .shell { flex: 1; min-height: 0; }
+
+html[data-style="win"] body {
+  font-family: "Segoe WPC", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+html[data-style="win"] .sidebar { padding-top: 10px; }
+html[data-style="win"] .toolbar { -webkit-app-region: no-drag; }
+
+.titlebar {
+  position: relative;
+  display: flex;
+  height: 30px;
+  flex-shrink: 0;
+  align-items: center;
+  background: var(--titlebar-bg);
+  color: var(--titlebar-fg);
+  box-shadow: inset 0 -1px 0 var(--titlebar-border);
+  font-size: 13px;
+  -webkit-app-region: drag;
+}
+.titlebar-icon { display: grid; width: 35px; height: 30px; place-items: center; }
+.titlebar-menu { display: flex; height: 100%; }
+.titlebar-menu button,
+.wc {
+  height: 30px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  -webkit-app-region: no-drag;
+}
+.titlebar-menu button { padding: 0 8px; }
+.titlebar-menu button:hover {
+  background: var(--menu-hover);
+  outline: 1px dashed var(--menu-hover-outline);
+  outline-offset: -1px;
+}
+.titlebar-title {
+  position: absolute;
+  left: 50%;
+  max-width: 40%;
+  overflow: hidden;
+  transform: translateX(-50%);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.titlebar-controls { display: flex; margin-left: auto; height: 100%; }
+.wc { display: grid; width: 46px; place-items: center; }
+.wc:hover { background: var(--menu-hover); }
+.wc-close:hover { background: #E81123; color: #fff; }
+.wc-glyph svg { display: block; width: 10px; height: 10px; }
+
+/* Previews in Settings */
+.style-preview {
+  position: relative;
+  width: 44px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--bg-content);
+  box-shadow: 0 0 0 1px var(--hair-strong);
+}
+.style-preview b { position: absolute; top: 0; bottom: 0; left: 0; width: 12px; background: var(--bg-sidebar); box-shadow: 1px 0 0 var(--hair); }
+.style-preview i { position: absolute; width: 4px; height: 4px; border-radius: 50%; }
+.style-mac i { top: 3px; }
+.style-mac i:nth-of-type(1) { left: 2px; background: #ff5f57; }
+.style-mac i:nth-of-type(2) { left: 7px; background: #febc2e; }
+.style-mac i:nth-of-type(3) { left: 12px; background: #28c840; }
+.style-windows b { top: 6px; }
+.style-windows::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px; background: var(--titlebar-bg); box-shadow: 0 1px 0 var(--hair); }
+.style-windows i { top: 1px; width: 3px; height: 3px; border-radius: 0; background: var(--titlebar-fg); opacity: 0.8; }
+.style-windows i:nth-of-type(1) { right: 12px; }
+.style-windows i:nth-of-type(2) { right: 7px; }
+.style-windows i:nth-of-type(3) { right: 2px; background: #E81123; opacity: 1; }
+
+/* Small bots follow the text colour instead of fixed black, so they show on dark themes. */
+.nav .icon-avatar .avatar-body { fill: currentColor; }
+.titlebar-icon .avatar-body { fill: var(--titlebar-fg); }
+
+
+/* Colorful icons (Settings > Icons): the coloured tiles, sized for the VS Code side bar. */
+html[data-icons="color"] .nav .icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  color: #fff;
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.12);
+}
+html[data-icons="color"] .nav .icon svg { width: 13px; height: 13px; }
+html[data-icons="color"] .hero .icon-lg { border-radius: 9px; color: #fff; }
+html[data-icons="color"] .hero .icon-lg svg { width: 26px; height: 26px; }
+html[data-icons="color"] .nav .icon-avatar { background: none; box-shadow: none; }
+.icons-preview { display: inline-flex; gap: 3px; flex-shrink: 0; width: 44px; }
+.icons-preview i { width: 12px; height: 12px; border-radius: 3px; }
+html[data-icons="color"] .nav .icon-avatar { color: inherit; }
+.theme-item { padding-top: 5px; padding-bottom: 5px; }
+
+
+/* ------------------------------------------------------------------------------------------
+   Tables (dataTable): VS Code list colours, fixed columns, sticky header, sortable columns.
+   ------------------------------------------------------------------------------------------ */
+.dtable {
+  border-radius: var(--radius-group);
+  background: var(--bg-group);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  overflow: clip; /* not hidden: hidden makes the table its own scroller and breaks the sticky header */
+  font-variant-numeric: tabular-nums;
+}
+.dt-row {
+  display: grid;
+  grid-template-columns: var(--dt-cols);
+  align-items: center;
+  min-height: 28px;
+  padding: 0 8px;
+}
+.dt-row + .dt-row { box-shadow: inset 0 1px 0 var(--hair); }
+.dt-head {
+  position: sticky;
+  top: 35px;
+  z-index: 1;
+  min-height: 26px;
+  background: var(--bg-group);
+  box-shadow: inset 0 -1px 0 var(--hair-strong);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+}
+.dt-cell {
+  min-width: 0;
+  padding: 3px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dt-right { justify-content: flex-end; text-align: right; }
+.dt-sort {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.dt-sort.dt-right { justify-content: flex-end; }
+.dt-sort:hover { color: var(--text); background: var(--bg-hover); }
+.dt-on { color: var(--text); }
+.dt-arrow { font-size: 8px; }
+.dt-click { cursor: default; }
+.dt-row:not(.dt-head):hover { background: var(--bg-hover); }
+.dt-sub { min-height: 24px; color: var(--text-2); font-size: 12px; }
+.dt-sub .dt-cell:nth-child(2) { padding-left: 22px; }
+.dt-caret { color: var(--text-2); font-size: 10px; }
+.dt-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-count, .dt-pid { margin-left: 8px; color: var(--text-3); font-size: 11px; }
+.dt-two { display: flex; flex-direction: column; min-width: 0; padding: 2px 0; }
+.dt-two .hint { font-size: 11px; }
+.dt-bar-cell { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; width: 100%; }
+.dt-bar { width: 56px; height: 4px; flex-shrink: 0; overflow: hidden; border-radius: 2px; background: var(--track); box-shadow: inset 0 0 0 1px var(--hair); }
+.dt-bar i { display: block; height: 100%; background: var(--accent); }
+.dt-empty { padding: 10px 14px; color: var(--text-2); }
+.dt-cell .row-actions { justify-content: flex-end; }
+html[data-style="win"] .dt-head { top: 35px; }
+
+
+/* ------------------------------------------------------------------------------------------
+   Board (board.js)
+   ------------------------------------------------------------------------------------------ */
+.board { display: flex; flex: 1; min-height: 0; flex-direction: column; height: 100%; }
+.bd-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  flex-shrink: 0;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--hair);
+  background: var(--bg-content);
+}
+.bd-top .spacer, .wr-bar .spacer, .wr-foot .spacer { flex: 1; }
+.bd-name, .wr-name {
+  min-width: 80px;
+  max-width: 260px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--radius-control);
+  padding: 0 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+}
+.bd-name:hover, .wr-name:hover { box-shadow: inset 0 0 0 1px var(--hair-strong); }
+.bd-name:focus, .wr-name:focus { background: var(--bg-field); box-shadow: inset 0 0 0 1px var(--focus-color); }
+.bd-picker { max-width: 160px; }
+.bd-saved, .wr-saved { color: var(--text-3); font-size: 12px; }
+.bd-saved.bd-dirty, .wr-saved.wr-dirty { color: var(--text-2); }
+.bd-zoom { display: flex; align-items: center; gap: 2px; }
+.bd-zoomlabel { min-width: 48px; height: 22px; border: 0; background: transparent; color: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.bd-zoomlabel:hover { color: var(--text); }
+.bd-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; outline: none; background: var(--bg-content); }
+.bd-svg { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; }
+.bd-dot { fill: var(--hair-strong); }
+.bd-stage[data-tool="hand"], .bd-panning { cursor: grab; }
+.bd-panning:active { cursor: grabbing; }
+.bd-stage[data-tool="pen"], .bd-stage[data-tool="rect"], .bd-stage[data-tool="ellipse"], .bd-stage[data-tool="arrow"] { cursor: crosshair; }
+.bd-stage[data-tool="text"] { cursor: text; }
+.bd-stage[data-tool="sticky"] { cursor: copy; }
+.bd-tools {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  transform: translateY(-50%);
+  border-radius: 8px;
+  background: var(--bg-group);
+  box-shadow: 0 0 0 1px var(--hair), 0 4px 16px rgb(0 0 0 / 0.12);
+}
+.bd-tool { display: grid; width: 34px; height: 34px; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--text-2); }
+.bd-tool svg { width: 19px; height: 19px; }
+.bd-tool:hover { background: var(--bg-hover); color: var(--text); }
+.bd-tool.bd-on { background: var(--bg-select); color: var(--on-select); }
+.bd-palette {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--bg-group);
+  box-shadow: 0 0 0 1px var(--hair), 0 4px 16px rgb(0 0 0 / 0.12);
+}
+.bd-swatch { width: 20px; height: 20px; border: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
+.bd-swatch.bd-on { box-shadow: 0 0 0 2px var(--bg-group), 0 0 0 4px var(--focus-color); }
+.bd-item { cursor: default; }
+.bd-shadow { fill: rgb(0 0 0 / 0.12); }
+.bd-sticky-bg { stroke: rgb(0 0 0 / 0.06); }
+.bd-shape { fill: color-mix(in srgb, var(--bg-content) 70%, transparent); stroke-width: 2; }
+.bd-hit { fill: transparent; }
+.bd-hitline { fill: none; stroke: transparent; stroke-width: 14; }
+.bd-arrow { stroke-width: 2; fill: none; }
+.bd-pen { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.bd-label {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.bd-label-sticky { color: #1a1a1a; font-size: 15px; }
+.bd-label-rect, .bd-label-ellipse { display: flex; align-items: center; justify-content: center; text-align: center; }
+.bd-label-text { padding: 4px; font-size: 16px; }
+.bd-selbox { fill: none; stroke: var(--focus-color); pointer-events: none; }
+.bd-handle { fill: var(--bg-content); stroke: var(--focus-color); cursor: nwse-resize; }
+.bd-marquee { fill: color-mix(in srgb, var(--focus-color) 10%, transparent); stroke: var(--focus-color); }
+.bd-editor {
+  position: absolute;
+  z-index: 5;
+  margin: 0;
+  border: 0;
+  padding: 12px;
+  resize: none;
+  outline: 2px solid var(--focus-color);
+  line-height: 1.4;
+  font-family: inherit;
+}
+
+/* ------------------------------------------------------------------------------------------
+   Write (write.js)
+   ------------------------------------------------------------------------------------------ */
+.writer { display: flex; height: 100%; min-height: 0; background: var(--bg-content); }
+.wr-side { display: flex; width: 220px; flex-shrink: 0; flex-direction: column; border-right: 1px solid var(--hair); background: var(--bg-sidebar); }
+.wr-nolist .wr-side { display: none; }
+.wr-side-top { display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 10px 0 14px; }
+.wr-docs { flex: 1; overflow: auto; }
+.wr-doc { display: flex; width: 100%; align-items: baseline; gap: 8px; border: 0; padding: 6px 14px; background: transparent; color: var(--sidebar-fg); text-align: left; }
+.wr-doc:hover { background: var(--bg-hover); }
+.wr-doc.wr-on { background: var(--bg-select); color: var(--on-select); }
+.wr-doc-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wr-doc-time { color: var(--text-3); font-size: 11px; }
+.wr-on .wr-doc-time { color: inherit; opacity: 0.7; }
+.wr-main { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+.wr-bar, .wr-foot { display: flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 0 12px; transition: opacity 300ms var(--ease-out); }
+.wr-bar { height: 40px; border-bottom: 1px solid var(--hair); }
+.wr-foot { height: 30px; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.wr-seg .seg { height: 22px; padding: 0 9px; }
+.wr-page { flex: 1; min-height: 0; overflow: auto; }
+.wr-text {
+  display: block;
+  width: min(var(--wr-width, 680px), calc(100% - 48px));
+  min-height: 100%;
+  margin: 0 auto;
+  border: 0;
+  padding: 56px 0 50vh;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: var(--text);
+  line-height: 1.7;
+  outline: none;
+  user-select: text;
+  field-sizing: content;
+}
+.wr-text::placeholder { color: var(--text-3); }
+.wr-tw .wr-text { padding-top: 40vh; }
+
+/* Zen: only the text. The Desk side bar and title bar go, and so do the bars until the mouse moves. */
+html.zen .sidebar, html.zen .titlebar { display: none; }
+.wr-zen .wr-side { display: none; }
+.wr-zen .wr-bar, .wr-zen .wr-foot { opacity: 0; border-color: transparent; }
+.wr-zen.wr-show .wr-bar, .wr-zen.wr-show .wr-foot { opacity: 1; }
+.main > .board, .main > .writer { flex: 1; }
+.bd-stage:focus-visible { outline: none !important; }
+.wr-text:focus-visible { outline: none !important; }
+.wr-seg { align-self: center; }
+.dt-caret { font-size: 12px; }
+
+/* Write: Markdown view modes and the rendered preview. */
+.wr-preview { display: none; }
+.wr-view-preview .wr-text { display: none; }
+.wr-view-preview .wr-preview { display: block; width: min(var(--wr-width, 680px), calc(100% - 48px)); margin: 0 auto; padding: 56px 0 30vh; }
+.wr-view-split .wr-page { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
+.wr-view-split .wr-text { width: auto; height: 100%; min-height: 0; margin: 0; padding: 32px 28px 30vh; overflow: auto; field-sizing: fixed; }
+.wr-view-split .wr-preview { display: block; min-height: 0; overflow: auto; border-left: 1px solid var(--hair); padding: 32px 28px 30vh; }
+.wr-empty { color: var(--text-3); }
+.md { color: var(--text); line-height: 1.7; user-select: text; overflow-wrap: anywhere; }
+.md > :first-child { margin-top: 0; }
+.md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { margin: 1.4em 0 0.5em; line-height: 1.25; font-weight: 650; }
+.md h1 { font-size: 1.9em; }
+.md h2 { font-size: 1.45em; }
+.md h3 { font-size: 1.2em; }
+.md h4, .md h5, .md h6 { font-size: 1em; }
+.md p, .md ul, .md ol, .md blockquote, .md pre, .md table { margin: 0 0 1em; }
+.md ul, .md ol { padding-left: 1.5em; }
+.md li.task { list-style: none; margin-left: -1.3em; }
+.md li.task input { margin: 0 0.35em 0 0; vertical-align: middle; }
+.md a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.md code { padding: 0.1em 0.35em; border-radius: 4px; background: var(--bg-hover); font-family: "SF Mono", ui-monospace, Menlo, monospace; font-size: 0.86em; }
+.md pre { overflow: auto; padding: 12px 14px; border-radius: 6px; background: var(--bg-hover); line-height: 1.5; }
+.md pre code { padding: 0; background: none; }
+.md blockquote { margin-left: 0; padding: 0 0 0 1em; border-left: 3px solid var(--hair-strong); color: var(--text-2); }
+.md hr { border: 0; border-top: 1px solid var(--hair-strong); margin: 1.6em 0; }
+.md table { border-collapse: collapse; font-size: 0.9em; }
+.md th, .md td { padding: 4px 10px; border: 1px solid var(--hair-strong); }
+.md th { background: var(--bg-hover); font-weight: 600; }
+.md del { color: var(--text-3); }
+.bd-del { height: 22px; margin-left: 4px; border: 0; border-radius: 4px; padding: 0 8px; background: transparent; color: var(--red); font-size: 12px; font-weight: 500; }
+.bd-del:hover { background: var(--bg-hover); }
+.bd-armed { color: var(--red) !important; box-shadow: inset 0 0 0 1px var(--red) !important; }
+.num-row { display: flex; align-items: center; gap: 8px; }
+.num-label { flex: 1; }
+.num-field { width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Work: Jira / Notion / Bitbucket lists. */
+.work .segmented { align-self: flex-start; }
+.work-dot { width: 6px; height: 6px; margin-right: 6px; }
+.work-field { display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: center; gap: 10px; }
+.work-top { gap: 8px; }
+.work-search { width: 200px; }
+.work-key { color: var(--text-2); font-family: "SF Mono", ui-monospace, Menlo, monospace; font-size: 12px; }
+.work-state { padding: 1px 7px; border-radius: 9px; background: var(--bg-hover); color: var(--text-2); font-size: 11px; white-space: nowrap; }
+.work-hot { background: var(--accent); color: var(--on-accent); }
+.work-error { color: var(--red); font-size: 12px; }
+.work-error:empty { display: none; }
+.work-link { color: var(--link); }

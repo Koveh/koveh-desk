@@ -30,6 +30,14 @@ const COPY = {
     title: "Speech",
     subtitle: "Draft chat while you talk. Chromium speech until GigaAM weights exist.",
   },
+  layout: {
+    title: "Layout",
+    subtitle: "A word typed in the other layout becomes the word you meant. ⌃Space changes language at once.",
+  },
+  clips: {
+    title: "Clipboard",
+    subtitle: "The last 50 copies are open. Older ones ask for Touch ID or your password.",
+  },
   gaze: {
     title: "Gaze",
     subtitle: "Eyes move the cursor, a pinch clicks. Train once, it remembers.",
@@ -57,6 +65,14 @@ const COPY = {
   fathom: {
     title: "Fathom",
     subtitle: "Saved meetings. Send the video and the transcript, with the link, to Koveh Drop.",
+  },
+  clipboard: {
+    title: "Clipboard",
+    subtitle: "Everything you copy, kept on this Mac, with Raycast's history merged in. Older items open with Touch ID.",
+  },
+  links: {
+    title: "Connectors",
+    subtitle: "Sign in to koveh.com, and connect the places meetings come from.",
   },
 };
 
@@ -86,6 +102,14 @@ const ICONS = {
     color: "linear-gradient(180deg,#ff6961,#ff3b30)",
     path: "M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm0 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z",
   },
+  clipboard: {
+    color: "linear-gradient(180deg,#ffcc00,#ff9f0a)",
+    path: "M9 3h6a1 1 0 0 1 1 1v1h1.5A2.5 2.5 0 0 1 20 7.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5v-11A2.5 2.5 0 0 1 6.5 5H8V4a1 1 0 0 1 1-1zm1 2v1.5h4V5h-4zm-2 6a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2H8zm0 4a1 1 0 1 0 0 2h5a1 1 0 1 0 0-2H8z",
+  },
+  links: {
+    color: "linear-gradient(180deg,#8e8e93,#636366)",
+    path: "M10 13a5 5 0 0 0 7.5.4l1.8-1.8a5 5 0 0 0-7.1-7.1l-1 1a1 1 0 1 0 1.4 1.4l1-1a3 3 0 0 1 4.3 4.2l-1.8 1.8a3 3 0 0 1-4.5-.2 1 1 0 0 0-1.6 1.3zM14 11a5 5 0 0 0-7.5-.4l-1.8 1.8a5 5 0 0 0 7.1 7.1l1-1a1 1 0 0 0-1.4-1.4l-1 1a3 3 0 0 1-4.3-4.2l1.8-1.8a3 3 0 0 1 4.5.2 1 1 0 1 0 1.6-1.3z",
+  },
   fathom: {
     color: "linear-gradient(180deg,#7d7aff,#5e5ce6)",
     path: "M4 7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1.2l3.2-1.8a1 1 0 0 1 1.5.9v9.4a1 1 0 0 1-1.5.9L16 15.8V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z",
@@ -98,6 +122,14 @@ const ICONS = {
     color: "linear-gradient(180deg,#ff6482,#ff2d55)",
     path: "M12 2a3.5 3.5 0 0 1 3.5 3.5v6a3.5 3.5 0 1 1-7 0v-6A3.5 3.5 0 0 1 12 2zM6 10.5a1 1 0 0 1 1 1 5 5 0 0 0 10 0 1 1 0 1 1 2 0 7 7 0 0 1-6 6.93V20h2a1 1 0 1 1 0 2H9a1 1 0 1 1 0-2h2v-1.57A7 7 0 0 1 5 11.5a1 1 0 0 1 1-1z",
   },
+  clips: {
+    color: "linear-gradient(180deg,#ffd60a,#ff9f0a)",
+    path: "M8 4h8a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2V6a2 2 0 0 1 2-2zm1.5 4h5a1 1 0 1 1 0 2h-5a1 1 0 1 1 0-2zm0 4h7a1 1 0 1 1 0 2h-7a1 1 0 1 1 0-2z",
+  },
+  layout: {
+    color: "linear-gradient(180deg,#64d2ff,#0a84ff)",
+    path: "M4 7h16a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm1.5 2.2v1.6h2V9.2h-2zm3.2 0v1.6h2V9.2h-2zm3.2 0v1.6h2V9.2h-2zm3.2 0v1.6h2V9.2h-2zM5.5 12.2v1.6h4v-1.6h-4zm5.2 0v1.6h8v-1.6h-8z",
+  },
   settings: {
     color: "linear-gradient(180deg,#a1a1a6,#7c7c80)",
     path: "M10.3 2.6a1 1 0 0 1 1-.6h1.4a1 1 0 0 1 1 .6l.6 1.7 1.3.6 1.7-.7a1 1 0 0 1 1.1.2l1 1a1 1 0 0 1 .2 1.1l-.7 1.7.6 1.3 1.7.6a1 1 0 0 1 .6 1v1.4a1 1 0 0 1-.6 1l-1.7.6-.6 1.3.7 1.7a1 1 0 0 1-.2 1.1l-1 1a1 1 0 0 1-1.1.2l-1.7-.7-1.3.6-.6 1.7a1 1 0 0 1-1 .6h-1.4a1 1 0 0 1-1-.6l-.6-1.7-1.3-.6-1.7.7a1 1 0 0 1-1.1-.2l-1-1a1 1 0 0 1-.2-1.1l.7-1.7-.6-1.3-1.7-.6a1 1 0 0 1-.6-1v-1.4a1 1 0 0 1 .6-1l1.7-.6.6-1.3-.7-1.7a1 1 0 0 1 .2-1.1l1-1a1 1 0 0 1 1.1-.2l1.7.7 1.3-.6.6-1.7zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z",
@@ -105,11 +137,30 @@ const ICONS = {
 };
 
 const NAV = [
-  { section: null, items: ["awake", "files", "drop", "record", "fathom", "system"] },
+  { section: null, items: ["awake", "files", "drop", "clipboard", "record", "fathom", "links", "system"] },
   { section: "AI", items: ["chat", "keys"] },
-  { section: "Input", items: ["gaze", "speech"] },
+  { section: "Create", items: [] },
+  { section: "Input", items: ["gaze", "speech", "layout", "clips"] },
   { section: null, items: ["settings"] },
 ];
+
+// Pages in their own files (pages.js registry: Board, Write, and anything added later) join the
+// side bar here: into their section if it exists, else a new section just above Settings.
+function registeredPage(id) {
+  return (window.DeskPages && window.DeskPages.get(id)) || null;
+}
+for (const page of (window.DeskPages && window.DeskPages.list()) || []) {
+  if (COPY[page.id]) continue; // a built-in pane already owns this id
+  COPY[page.id] = { title: page.title, subtitle: page.subtitle };
+  if (page.icon) ICONS[page.id] = page.icon;
+  let group = NAV.find((g) => g.section === page.section);
+  if (!group) {
+    group = { section: page.section, items: [] };
+    NAV.splice(NAV.length - 1, 0, group);
+  }
+  group.items.push(page.id);
+}
+for (let i = NAV.length - 1; i >= 0; i -= 1) if (!NAV[i].items.length) NAV.splice(i, 1);
 
 const ENGINES = [
   { id: "parakeet", title: "Parakeet v3", hint: "Fastest. English, Russian and 23 more European languages" },
@@ -328,6 +379,11 @@ class DeskApp {
     this.root = root;
     this.tab = "awake";
     this.settings = { ...EMPTY, tools: {} };
+    this.onStep = 0;
+    this.onName = null;
+    this.onKey = "";
+    this.perms = [];
+    this.modelNote = {};
     this.status = null;
     this.tools = null;
     this.speech = null;
@@ -350,6 +406,11 @@ class DeskApp {
     this.fathomExtra = [];
     this.fathomSending = null;
     this.fathomError = "";
+    this.account = null;
+    this.fathomOn = false;
+    this.linkNote = {};
+    this.linkMail = "";
+    this.linkPass = "";
     this.cal = null;
     this.calStart = null;
     this.capture = null;
@@ -360,7 +421,11 @@ class DeskApp {
     this.chatStreaming = null; // text of the answer being streamed, or null
     this.chatError = "";
     this.chatDraft = "";
-    this.chatAttach = { live: false, clipboard: false, system: false };
+    this.chatAttach = { live: false, clipboard: false, history: false, system: false };
+    this.clip = null;
+    this.clipQuery = "";
+    this.clipNote = "";
+    this.clipBusy = false;
     this.sys = null;
     this.sysSort = "mem";
     this.sysOpen = new Set();
@@ -384,9 +449,10 @@ class DeskApp {
     const api = this.desk();
     if (api && api.systemAccent) {
       const sys = await api.systemAccent();
-      if (sys && sys.accent) document.documentElement.style.setProperty("--accent", sys.accent);
+      this.macAccent = sys && sys.accent;
     }
     if (api && api.onChat) api.onChat((event) => this.onChatEvent(event));
+    if (api && api.onWinState) api.onWinState((st) => { this.winMaximized = st.maximized; if (this.windowStyle() === "windows") this.render(); });
     window.addEventListener("deskbot-ready", () => this.render());
     if (api && api.onCursor) api.onCursor((p) => window.DeskBot && window.DeskBot.lookAt(p.x, p.y));
     // Links in chat answers open in the browser, never inside Desk.
@@ -439,6 +505,18 @@ class DeskApp {
       if (!this.editing() && this.chatStreaming == null) this.render();
       return;
     }
+    if (this.tab === "links" && this.desk().connectorsStatus) {
+      if (this.account && this.ticks % 30) return;
+      const [page, keys] = await Promise.all([
+        this.desk().connectorsStatus(),
+        this.desk().keysStatus ? this.desk().keysStatus() : null,
+      ]);
+      this.account = page.account || { signedIn: false };
+      this.fathomOn = Boolean(page.fathom);
+      if (keys) this.keys = keys;
+      if (!this.editing()) this.render();
+      return;
+    }
     if (this.tab === "fathom" && this.desk().fathomList) {
       const due = !this.fathom || this.ticks % 20 === 0;
       const calDue = !this.cal || this.ticks % 60 === 0;
@@ -459,9 +537,25 @@ class DeskApp {
       if (!this.editing()) this.render();
       return;
     }
+    if (this.tab === "clipboard" && this.desk().clipList) {
+      if (this.clip && this.ticks % 3) return;
+      if (this.editing()) return;
+      await this.loadClip();
+      return;
+    }
     if (this.tab === "awake") {
       this.status = await this.desk().awakeStatus();
-      this.render();
+      if (!this.editing()) this.render(); // not while typing in "Stop after"
+      return;
+    }
+    if (this.tab === "clips" && this.desk().clipsStatus) {
+      this.clips = await this.desk().clipsStatus();
+      if (!this.editing()) this.render();
+      return;
+    }
+    if (this.tab === "layout" && this.desk().layoutStatus) {
+      this.layoutStatus = await this.desk().layoutStatus();
+      if (!this.editing()) this.render();
       return;
     }
     if (this.tab === "speech" && this.desk().ttsVoices) {
@@ -496,18 +590,50 @@ class DeskApp {
     this.drop = drop;
     this.status = status;
     this.settings = settings;
+    this.applyTheme();
     this.tools = tools;
     this.speech = speech;
+  }
+
+  // Older Desk themes map onto the closest VS Code theme.
+  themeId() {
+    const legacy = {
+      light: "light-modern", "github-light": "light-modern", beige: "quiet-light", dark: "dark-modern",
+      nord: "dark-modern", dracula: "dark-modern", "one-dark": "dark-plus",
+    };
+    const raw = (this.settings && this.settings.theme) || "system";
+    const id = legacy[raw] || raw;
+    return id === "system" || (window.DESK_THEMES || []).some((t) => t.id === id) ? id : "system";
+  }
+
+  windowStyle() {
+    return this.settings && this.settings.windowStyle === "windows" ? "windows" : "mac";
+  }
+
+  applyTheme() {
+    const id = this.themeId();
+    const root = document.documentElement;
+    root.dataset.style = this.windowStyle() === "windows" ? "win" : "mac";
+    root.dataset.icons = this.settings && this.settings.iconStyle === "color" ? "color" : "mono";
+    if (id === "system") root.removeAttribute("data-theme");
+    else root.dataset.theme = id;
   }
 
   async patch(next) {
     const api = this.desk();
     if (!api) {
       this.settings = { ...this.settings, ...next, tools: { ...this.settings.tools, ...(next.tools || {}) } };
+      this.applyTheme();
       this.render();
       return;
     }
     this.settings = await api.setSettings(next);
+    this.applyTheme();
+    const wakeKeys = ["keepDisplay", "keepIdle", "keepDisk", "keepSystem", "defaultTimeoutMin"];
+    if (this.status && this.status.running && wakeKeys.some((key) => key in next)) {
+      await this.startAwake();
+      return;
+    }
     this.render();
   }
 
@@ -561,7 +687,353 @@ class DeskApp {
     this.render();
   }
 
+  deskName() {
+    const name = String(this.settings.ownerName || "").trim();
+    return name ? `${name} Desk` : "Koveh Desk";
+  }
+
+  async loadPerms() {
+    const api = this.desk();
+    if (!api || !api.permsStatus) return;
+    this.perms = await api.permsStatus();
+    this.render();
+  }
+
+  async dropSet(patch) {
+    const api = this.desk();
+    if (api && api.dropConfig) this.drop = await api.dropConfig(patch);
+    this.render();
+  }
+
+  // Where saved files go: koveh.com + Telegram (Drop bot), a Google Drive (or any synced)
+  // folder, both, or neither. Used by onboarding and the Koveh Drop pane.
+  saveChoices() {
+    const api = this.desk();
+    const d = this.drop || {};
+    const cfg = d.config || {};
+    const drive = d.drive;
+    const cloud = cfg.CLOUD_DIR || "";
+    const onDrive = Boolean(drive && cloud === drive.dir);
+    const open = (url) => api && api.openUrl && api.openUrl(url);
+    const pickFolder = async () => {
+      const dir = api && api.dropPickFolder ? await api.dropPickFolder() : "";
+      if (dir) this.dropSet({ CLOUD_DIR: dir });
+    };
+    const shortPath = (p) => p.replace(/^\/Users\/[^/]+/, "~");
+    if (d.installed === false) return null;
+    return this.groupBlock("Where files go", [
+      el("div", { class: "group-row" }, [
+        el("div", {}, [
+          el("p", {}, ["Drop bot: koveh.com and Telegram"]),
+          el("p", { class: "hint" }, [
+            cfg.hasKey
+              ? `Connected · ${cfg.keyHint}. Every file goes to koveh.com/drop and to you in Telegram via @KovehDropBot. 5 GB free.`
+              : "Free account with 5 GB. Files land on koveh.com/drop and arrive in Telegram from @KovehDropBot.",
+          ]),
+          cfg.hasKey
+            ? null
+            : el("div", { class: "row", style: "gap:6px;margin-top:8px;justify-content:flex-start" }, [
+                el("input", {
+                  class: "field",
+                  type: "password",
+                  placeholder: "Drop key",
+                  "data-focus": "drop-key",
+                  value: this.dropKeyDraft || "",
+                  onInput: (e) => { this.dropKeyDraft = e.target.value; },
+                }),
+                el("button", {
+                  class: "btn btn-primary btn-sm",
+                  type: "button",
+                  onClick: async () => {
+                    const key = String(this.dropKeyDraft || "").trim();
+                    if (!key) return;
+                    this.dropKeyDraft = "";
+                    await this.dropSet({ KOVEH_API_KEY: key, KOVEH: "1" });
+                  },
+                }, ["Connect"]),
+              ]),
+          el("div", { class: "row", style: "gap:6px;margin-top:8px;justify-content:flex-start" }, [
+            el("button", { class: "btn btn-sm", type: "button", onClick: () => open("https://koveh.com/drop") }, ["Get a key on koveh.com"]),
+            el("button", { class: "btn btn-sm", type: "button", onClick: () => open("https://t.me/KovehDropBot") }, ["Open @KovehDropBot"]),
+          ]),
+        ]),
+        switchBtn(cfg.KOVEH !== false && Boolean(cfg.hasKey), (on) => this.dropSet({ KOVEH: on ? "1" : "0" }), "Upload to koveh.com", !cfg.hasKey),
+      ]),
+      this.gdriveRow(),
+      el("div", { class: "group-row" }, [
+        el("div", {}, [
+          el("p", {}, ["Synced folder"]),
+          el("p", { class: "hint" }, [
+            drive
+              ? onDrive
+                ? `Every file is copied to the Google Drive app's My Drive › Koveh Drop (${drive.account}).`
+                : `Copy every file into a folder that an app already syncs: Google Drive app (${drive.account}), Dropbox, iCloud.`
+              : "Copy every file into a folder that an app already syncs: Google Drive app, Dropbox, iCloud, a NAS.",
+          ]),
+          cloud
+            ? el("p", { class: "hint mono", style: "margin-top:4px" }, [`Copying to ${shortPath(cloud)}/Koveh Drop`])
+            : null,
+          el("div", { class: "row", style: "gap:6px;margin-top:8px;justify-content:flex-start" }, [
+            drive && !onDrive ? el("button", { class: "btn btn-sm", type: "button", onClick: () => this.dropSet({ CLOUD_DIR: drive.dir }) }, ["Use Google Drive app"]) : null,
+            el("button", { class: "btn btn-sm", type: "button", onClick: pickFolder }, [cloud ? "Change folder" : "Choose folder"]),
+            cloud ? el("button", { class: "btn btn-sm", type: "button", onClick: () => this.dropSet({ CLOUD_DIR: "" }) }, ["Stop copying"]) : null,
+          ]),
+        ]),
+      ]),
+    ], "Nothing on: everything stays on this Mac. Several on: each place gets its own copy.");
+  }
+
+  // Google Drive through the web: sign in with Google, Koveh Drop uploads with the Drive API.
+  gdriveRow() {
+    const api = this.desk();
+    if (!api || !api.gdriveStatus) return null;
+    if (this.gd === undefined) {
+      this.gd = null;
+      api.gdriveStatus().then((st) => { this.gd = st; this.render(); });
+    }
+    const gd = this.gd || {};
+    const open = (url) => api.openUrl && api.openUrl(url);
+    const connect = async () => {
+      this.gdNote = "Finish signing in in your browser…";
+      this.gd = { ...gd, connecting: true };
+      this.render();
+      const res = await api.gdriveConnect();
+      this.gd = res.status;
+      this.gdNote = res.ok ? "" : res.error || "";
+      if (this.drop && api.dropStatus) this.drop = await api.dropStatus();
+      this.render();
+    };
+    let body;
+    if (gd.connected) {
+      body = [
+        el("p", { class: "hint" }, [`Connected as ${gd.email || "your Google account"}. Every file uploads to My Drive › Koveh Drop. Desk can only see files it created there.`]),
+        el("div", { class: "row", style: "gap:6px;margin-top:8px;justify-content:flex-start" }, [
+          el("button", { class: "btn btn-sm", type: "button", onClick: () => open("https://drive.google.com/drive/my-drive") }, ["Open Drive"]),
+          el("button", { class: "btn btn-sm", type: "button", onClick: async () => { this.gd = await api.gdriveDisconnect(); this.render(); } }, ["Disconnect"]),
+        ]),
+      ];
+    } else if (gd.hasClient) {
+      body = [
+        el("p", { class: "hint" }, ["Sign in with Google in your browser. Files upload straight to My Drive › Koveh Drop, no Google Drive app needed. Desk only gets access to files it creates."]),
+        el("div", { class: "row", style: "gap:6px;margin-top:8px;justify-content:flex-start" }, [
+          el("button", { class: "btn btn-primary btn-sm", type: "button", disabled: gd.connecting || undefined, onClick: connect }, [gd.connecting ? "Waiting for the browser…" : "Sign in with Google"]),
+          gd.ownClient ? el("button", { class: "btn btn-sm", type: "button", onClick: async () => { this.gd = await api.gdriveClient({ id: "", secret: "" }); this.render(); } }, ["Change OAuth client"]) : null,
+        ]),
+      ];
+    } else {
+      body = [
+        el("p", { class: "hint" }, ["Uses your own free Google OAuth client, so no one else's app touches your Drive. In Google Cloud: turn on the Drive API, then Credentials › Create › OAuth client ID › Desktop app, and paste it here."]),
+        el("div", { class: "row", style: "gap:6px;margin-top:8px;justify-content:flex-start" }, [
+          el("button", { class: "btn btn-sm", type: "button", onClick: () => open("https://console.cloud.google.com/apis/library/drive.googleapis.com") }, ["1. Turn on Drive API"]),
+          el("button", { class: "btn btn-sm", type: "button", onClick: () => open("https://console.cloud.google.com/apis/credentials") }, ["2. Create Desktop client"]),
+        ]),
+        el("div", { class: "row", style: "gap:6px;margin-top:8px;justify-content:flex-start;flex-wrap:wrap" }, [
+          el("input", { class: "field", placeholder: "Client ID", "data-focus": "gd-id", value: this.gdId || "", onInput: (e) => { this.gdId = e.target.value; } }),
+          el("input", { class: "field", type: "password", placeholder: "Client secret", "data-focus": "gd-secret", value: this.gdSecret || "", onInput: (e) => { this.gdSecret = e.target.value; } }),
+          el("button", {
+            class: "btn btn-primary btn-sm",
+            type: "button",
+            onClick: async () => {
+              if (!String(this.gdId || "").trim()) return;
+              this.gd = await api.gdriveClient({ id: this.gdId, secret: this.gdSecret });
+              this.gdId = "";
+              this.gdSecret = "";
+              this.render();
+            },
+          }, ["Save"]),
+        ]),
+      ];
+    }
+    return el("div", { class: "group-row" }, [
+      el("div", {}, [
+        el("p", {}, ["Google Drive"]),
+        ...body,
+        this.gdNote ? el("p", { class: gd.connected ? "hint" : "danger", style: "margin-top:6px" }, [this.gdNote]) : null,
+      ]),
+      switchBtn(Boolean(gd.connected), (on) => (on ? connect() : api.gdriveDisconnect().then((st) => { this.gd = st; this.render(); })), "Upload to Google Drive", !gd.hasClient),
+    ]);
+  }
+
+  onboard() {
+    const step = this.onStep;
+    const name = this.onName != null ? this.onName : this.settings.ownerName || "";
+    const next = (patch) => {
+      this.onStep += 1;
+      if (patch) this.patch(patch);
+      else this.render();
+      if (this.onStep === 3) this.loadPerms();
+    };
+    const body = [
+      el("p", { class: "status-title" }, ["Free. Totally."]),
+      el("p", { class: "hero-sub" }, [
+        "No trial, no subscription, no card. Keep awake, compress, record, transcribe, clipboard history, eye control: all of it runs on this Mac.",
+      ]),
+      el("p", { class: "hero-sub" }, [
+        "Your files stay yours. Keep them on this Mac, or send them to the Drop bot (koveh.com and Telegram), your own Google Drive, or any synced folder: you choose at the end.",
+      ]),
+      el("button", { class: "btn btn-primary", type: "button", onClick: () => next() }, ["Get started"]),
+    ];
+    if (step === 1) {
+      body.splice(0, body.length,
+        el("p", { class: "hero-sub" }, ["What should we call you? The app takes that name."]),
+        el("input", {
+          class: "field",
+          "data-focus": "on-name",
+          placeholder: "Alex",
+          value: name,
+          onInput: (e) => {
+            this.onName = e.target.value;
+            this.render();
+          },
+        }),
+        el("button", {
+          class: "btn btn-primary",
+          type: "button",
+          disabled: !name.trim() || undefined,
+          onClick: () => next({ ownerName: name.trim() }),
+        }, ["Continue"])
+      );
+    }
+    if (step === 2) {
+      body.splice(0, body.length,
+        el("p", { class: "hero-sub" }, [
+          "Optional, only for the Assistant. Desk stays free; with your own Claude key, Anthropic bills you directly for what you ask. Skip it if you don't need the Assistant.",
+        ]),
+        el("input", {
+          class: "field",
+          type: "password",
+          "data-focus": "on-key",
+          placeholder: "API key, optional",
+          value: this.onKey,
+          onInput: (e) => {
+            this.onKey = e.target.value;
+            this.render();
+          },
+        }),
+        el("div", { class: "row" }, [
+          el("button", { class: "btn", type: "button", onClick: () => next() }, ["Skip"]),
+          el("button", {
+            class: "btn btn-primary",
+            type: "button",
+            disabled: !this.onKey.trim() || undefined,
+            onClick: async () => {
+              const api = this.desk();
+              if (api && api.keysSet) await api.keysSet("anthropic", this.onKey.trim());
+              next();
+            },
+          }, ["Save key"]),
+        ])
+      );
+    }
+    if (step === 3) {
+      body.splice(0, body.length,
+        el("p", { class: "hero-sub" }, ["Allow only what you want. Each one is a macOS permission."]),
+        ...(this.perms.length ? this.perms : [
+          { id: "microphone", title: "Microphone", hint: "Your voice in recordings", granted: false },
+          { id: "screen", title: "Screen recording", hint: "Screenshots and the Mac's audio", granted: false },
+          { id: "camera", title: "Camera", hint: "Gaze", granted: false },
+          { id: "accessibility", title: "Accessibility", hint: "Clicks, and sounds that start a recording", granted: false },
+          { id: "calendar", title: "Calendar", hint: "This Mac's calendars", granted: false },
+          { id: "speech", title: "Spoken content", hint: "Voices for read aloud", granted: false },
+        ]).map((item) =>
+          el("div", { class: "group-row" }, [
+            el("div", {}, [el("p", {}, [item.title]), el("p", { class: "hint" }, [item.hint])]),
+            el("button", {
+              class: `btn btn-sm${item.granted ? " btn-primary" : ""}`,
+              type: "button",
+              onClick: async () => {
+                const api = this.desk();
+                if (api && api.permsAsk) this.perms = await api.permsAsk(item.id);
+                this.render();
+              },
+            }, [item.granted ? "Allowed" : "Allow"])
+          ])
+        ),
+        el("button", { class: "btn btn-primary", type: "button", onClick: () => next() }, ["Continue"])
+      );
+    }
+    if (step === 4) {
+      const models = [
+        { id: "parakeet", title: "Parakeet", hint: "Fast, many languages" },
+        { id: "whisper", title: "Whisper", hint: "Slower, more languages" },
+        { id: "gigaam", title: "GigaAM", hint: "Russian, on this Mac" },
+      ];
+      body.splice(0, body.length,
+        el("p", { class: "hero-sub" }, ["Download speech models onto this Mac. They run here, not in the cloud."]),
+        ...models.map((item) =>
+          el("div", { class: "group-row" }, [
+            el("div", {}, [el("p", {}, [item.title]), el("p", { class: "hint" }, [this.modelNote[item.id] || item.hint])]),
+            el("button", {
+              class: "btn btn-sm",
+              type: "button",
+              disabled: this.modelNote[item.id] === "Downloading…" || undefined,
+              onClick: async () => {
+                this.modelNote[item.id] = "Downloading…";
+                this.render();
+                const api = this.desk();
+                const res = api && api.modelsPull ? await api.modelsPull(item.id) : { ok: false, error: "Open the app." };
+                this.modelNote[item.id] = res.ok ? "On this Mac" : (res.error || "Could not download");
+                this.render();
+              },
+            }, [this.modelNote[item.id] === "Downloading…" ? "Downloading…" : "Download"])
+          ])
+        ),
+        el("button", { class: "btn btn-primary", type: "button", onClick: () => next() }, ["Continue"])
+      );
+    }
+    if (step === 5) {
+      body.splice(0, body.length,
+        el("p", { class: "hero-sub" }, [
+          "The eye model can learn from where you look. Better to keep that on this Mac. Only if you agree are those training samples sent to koveh.com.",
+        ]),
+        el("div", { class: "row" }, [
+          el("button", { class: "btn btn-primary", type: "button", onClick: () => next({ gazeShare: false }) }, ["Keep on this Mac"]),
+          el("button", { class: "btn", type: "button", onClick: () => next({ gazeShare: true }) }, ["Send training data"]),
+        ])
+      );
+    }
+    if (step === 6) {
+      if (!this.drop && this.desk() && this.desk().dropStatus) this.desk().dropStatus().then((d) => { this.drop = d; this.render(); });
+      body.splice(0, body.length,
+        el("p", { class: "hero-sub" }, ["Where should saved files and recordings go? Both are free, and you can change it later in Koveh Drop."]),
+        this.saveChoices(),
+        el("button", { class: "btn btn-primary", type: "button", onClick: () => next({ onboarded: true }) }, ["Finish"])
+      );
+    }
+    return el("div", { class: "onboard" }, [
+      el("section", { class: "card" }, [
+        el("div", { class: "card-body stack" }, [
+          el("div", { class: "row" }, [
+            el("p", { class: "hero-title" }, [step === 1 && name.trim() ? `${name.trim()} Desk` : "Koveh Desk"]),
+            el("p", { class: "hint status" }, [`${step + 1} of 7`]),
+          ]),
+          ...body,
+          step > 0
+            ? el("button", { class: "btn btn-ghost btn-sm", type: "button", style: "align-self:flex-start", onClick: () => { this.onStep -= 1; this.render(); } }, ["Back"])
+            : null,
+        ]),
+      ]),
+    ]);
+  }
+
   render() {
+    if (!this.settings.onboarded) {
+      document.title = "Koveh Desk";
+      const active = document.activeElement;
+      const focusKey = active && active.dataset ? active.dataset.focus : null;
+      const caret = focusKey && "selectionStart" in active ? [active.selectionStart, active.selectionEnd] : null;
+      this.root.replaceChildren(this.onboard());
+      if (focusKey) {
+        const field = this.root.querySelector(`[data-focus="${focusKey}"]`);
+        if (field) {
+          field.focus();
+          if (caret && field.setSelectionRange) field.setSelectionRange(caret[0], caret[1]);
+        }
+      }
+      return;
+    }
+    if (this.tab !== "links") this.linkPass = "";
+    document.title = this.deskName();
     const page = COPY[this.tab];
     const running = Boolean(this.status && this.status.running);
     const scroll = this.root.querySelector(".scroll");
@@ -571,12 +1043,24 @@ class DeskApp {
     const focusKey = active && active.dataset ? active.dataset.focus : null;
     const caret = focusKey && "selectionStart" in active ? [active.selectionStart, active.selectionEnd] : null;
     const entering = this.renderedTab !== this.tab;
+    const reg = registeredPage(this.tab);
+    const full = Boolean(reg && reg.full);
+    // Leaving a registered page (Board, Write, ...): it writes what is pending, leaves Zen.
+    const left = entering && registeredPage(this.renderedTab);
+    if (left && left.instance && left.instance.leave) left.instance.leave();
     this.renderedTab = this.tab;
+    const win = this.windowStyle() === "windows";
+    if (win && !this.winMenus && this.desk() && this.desk().winMenu) {
+      this.winMenus = [];
+      this.desk().winMenu().then((labels) => { this.winMenus = labels || []; this.render(); });
+    }
     this.root.replaceChildren(
+      el("div", { class: "frame" }, [
+      win ? this.titlebar(page.title) : null,
       el("div", { class: "shell" }, [
         this.sidebar(running),
         el("main", { class: "main" }, [
-          el("div", { class: "scroll" }, [
+          full ? this.panel() : el("div", { class: "scroll" }, [
             el("div", { class: `toolbar${keep > 4 ? " toolbar-scrolled" : ""}` }, [page.title]),
             el("div", { class: `page${entering ? " page-enter" : ""}` }, [
               this.tab === "fathom"
@@ -592,6 +1076,7 @@ class DeskApp {
             ]),
           ]),
         ]),
+      ]),
       ])
     );
     const next = this.root.querySelector(".scroll");
@@ -603,6 +1088,8 @@ class DeskApp {
       edge();
     }
     this.chatScroll = false;
+    // Registered pages load their files once the element is on screen (they measure it).
+    if (entering && reg && reg.instance && reg.instance.show) reg.instance.show();
     if (focusKey) {
       const field = this.root.querySelector(`[data-focus="${focusKey}"]`);
       if (field) {
@@ -610,6 +1097,50 @@ class DeskApp {
         if (caret && field.setSelectionRange) field.setSelectionRange(caret[0], caret[1]);
       }
     }
+  }
+
+  // VS Code's title bar as it looks on Windows: icon, menus, centred title, window buttons.
+  titlebar(title) {
+    const api = this.desk();
+    const max = Boolean(this.winMaximized);
+    const svg = (d) => {
+      const span = el("span", { class: "wc-glyph", "aria-hidden": "true" });
+      span.innerHTML = `<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1">${d}</svg>`;
+      return span;
+    };
+    const control = (action, label, glyph, extra) =>
+      el("button", {
+        type: "button",
+        class: `wc${extra ? ` ${extra}` : ""}`,
+        "aria-label": label,
+        title: label,
+        "data-cuelume-tap": "off",
+        onClick: async () => {
+          const st = api && api.winControl ? await api.winControl(action) : null;
+          if (st) { this.winMaximized = st.maximized; this.render(); }
+        },
+      }, [glyph]);
+    return el("div", { class: "titlebar" }, [
+      el("span", { class: "titlebar-icon" }, [this.bot("titlebar", { size: 16, ink: "var(--titlebar-fg)", paper: "var(--titlebar-bg)", follow: true })]),
+      el("div", { class: "titlebar-menu" }, (this.winMenus || []).map((label, i) =>
+        el("button", {
+          type: "button",
+          "data-cuelume-tap": "off",
+          onClick: (e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            if (api && api.winMenuPopup) api.winMenuPopup(i, r.left, r.bottom);
+          },
+        }, [label])
+      )),
+      el("p", { class: "titlebar-title" }, [`${title} — ${this.deskName()}`]),
+      el("div", { class: "titlebar-controls" }, [
+        control("minimize", "Minimize", svg('<path d="M0 5.5h10"/>')),
+        control("maximize", max ? "Restore" : "Maximize", max
+          ? svg('<path d="M2.5 2.5V.5h7v7h-2"/><path d="M.5 2.5h7v7h-7z"/>')
+          : svg('<path d="M.5.5h9v9h-9z"/>')),
+        control("close", "Close", svg('<path d="M0 0l10 10M10 0 0 10"/>'), "wc-close"),
+      ]),
+    ]);
   }
 
   sidebar(running) {
@@ -668,8 +1199,9 @@ class DeskApp {
     );
     return el("aside", { class: "sidebar" }, [
       el("div", { class: "brand" }, [
-        el("span", { class: "brand-mark" }, [this.bot("brand", { size: 26, paper: "#f6f1dc" })]),
-        el("div", {}, [el("p", { class: "brand-name" }, ["Koveh Desk"]), el("p", { class: "brand-sub" }, ["This Mac"])]),
+        // No tile: a bigger bot straight on the side bar, in the theme's text colour; it watches the cursor.
+        el("span", { class: "brand-mark" }, [this.bot("brand", { size: 40, ink: "var(--sidebar-fg)", paper: "var(--bg-sidebar)", follow: true })]),
+        el("div", {}, [el("p", { class: "brand-name" }, [this.deskName()]), el("p", { class: "brand-sub" }, ["This Mac"])]),
       ]),
       searchBox,
       el(
@@ -694,13 +1226,129 @@ class DeskApp {
     if (this.tab === "settings") return this.settingsPanel();
     if (this.tab === "gaze") return this.gazePanel();
     if (this.tab === "speech") return this.speechPanel();
+    if (this.tab === "layout") return this.layoutPanel();
+    if (this.tab === "clips") return this.clipsPanel();
     if (this.tab === "drop") return this.dropPanel();
     if (this.tab === "fathom") return this.fathomPanel();
+    if (this.tab === "links") return this.linksPanel();
     if (this.tab === "record") return this.recordPanel();
     if (this.tab === "chat") return this.chatPanel();
     if (this.tab === "system") return this.systemPanel();
     if (this.tab === "keys") return this.keysPanel();
+    if (this.tab === "clipboard") return this.clipboardPanel();
+    if (registeredPage(this.tab)) return window.DeskPages.view(this.tab, this.desk()).el;
     return this.awakePanel();
+  }
+
+  clipWhen(at) {
+    return new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+
+  clipRows(items) {
+    const api = this.desk();
+    if (!items.length) return [el("div", { class: "group-row" }, [el("p", { class: "muted" }, ["Nothing copied yet."])])];
+    return items.map((item) =>
+      el("button", {
+        type: "button",
+        class: "group-row",
+        style: "width:100%;text-align:left;background:transparent;border:0;color:inherit;cursor:pointer",
+        onClick: () => api.clipsCopy(item.id),
+      }, [
+        el("div", {}, [
+          el("p", {}, [item.preview || "—"]),
+          el("p", { class: "hint" }, [`${this.clipWhen(item.at)} · ${item.chars} characters`]),
+        ]),
+      ])
+    );
+  }
+
+  clipsPanel() {
+    const data = this.clips || { recent: [], older: [], olderCount: 0, unlocked: false };
+    const api = this.desk();
+    return el("div", { class: "stack" }, [
+      this.groupBlock("Last 50", this.clipRows(data.recent), "Open, no password. Click a line to copy it back."),
+      this.groupBlock(
+        "Older",
+        data.unlocked
+          ? data.older.length
+            ? this.clipRows(data.older)
+            : [el("div", { class: "group-row" }, [el("p", { class: "muted" }, ["None yet."])])]
+          : [
+              el("div", { class: "group-row" }, [
+                el("div", { class: "row-main" }, [
+                  el("p", {}, [data.olderCount ? `${data.olderCount} older copies` : "Nothing older yet"]),
+                  el("p", { class: "hint" }, ["Touch ID, or the Mac password if Touch ID is off. Stays open for 5 minutes."]),
+                ]),
+                el("button", {
+                  class: "btn btn-primary",
+                  type: "button",
+                  disabled: !data.olderCount || undefined,
+                  onClick: async () => {
+                    const next = await api.clipsUnlock();
+                    if (next && next.ok !== false && next.recent) {
+                      this.clips = next;
+                      this.clipsNote = "";
+                    } else this.clipsNote = (next && next.reason) || "Not confirmed";
+                    this.render();
+                  },
+                }, ["Unlock"]),
+              ]),
+            ],
+        "Raycast keeps its own history encrypted. Desk cannot read that database. Copies from now on are saved here."
+      ),
+      data.unlocked
+        ? el("button", { class: "btn", type: "button", style: "align-self:flex-start", onClick: async () => { this.clips = await api.clipsLock(); this.render(); } }, ["Lock older items"])
+        : null,
+      this.clipsNote ? el("p", { class: "danger" }, [this.clipsNote]) : null,
+    ]);
+  }
+
+  layoutPanel() {
+    const st = this.layoutStatus || {};
+    const tap = st.tap === "ok" ? "⌃Space switches at once" : st.tap === "denied" ? "Allow Accessibility, then ⌃Space is instant" : "Starting the switch";
+    const out = this.layoutOut || "";
+    return el("div", { class: "stack" }, [
+      el("section", { class: "card" }, [
+        el("div", { class: "card-body stack-tight" }, [
+          el("div", { class: "row" }, [
+            el("div", {}, [
+              el("p", { class: "status-label" }, ["Language"]),
+              el("p", { class: "status-title" }, [st.source || "—"]),
+              el("p", { class: "copy-quiet" }, [tap]),
+            ]),
+            el("button", { class: "btn btn-primary", type: "button", onClick: () => this.desk().layoutSwitch().then((r) => { this.layoutStatus = { ...st, source: (r && r.source) || st.source }; this.render(); }) }, ["Switch"]),
+          ]),
+          st.tap === "denied"
+            ? el("button", { class: "btn", type: "button", style: "align-self:flex-start", onClick: () => this.desk().layoutAccess() }, ["Open Accessibility"])
+            : null,
+        ]),
+      ]),
+      el("section", { class: "card" }, [
+        el("div", { class: "card-body stack" }, [
+          el("p", { class: "status-label" }, ["Wrong layout"]),
+          el("textarea", {
+            class: "field",
+            rows: "4",
+            placeholder: "Paste text typed in the wrong layout, e.g. руддщ",
+            "data-focus": "layout-text",
+            spellcheck: "false",
+            onInput: (e) => {
+              this.layoutText = e.target.value;
+              this.desk().layoutFlip(this.layoutText).then((text) => {
+                this.layoutOut = text;
+                const node = this.root.querySelector("[data-layout-out]");
+                if (node) node.textContent = text || "";
+              });
+            },
+          }, [this.layoutText || ""]),
+          el("p", { class: "status-title layout-out", "data-layout-out": true }, out ? [out] : []),
+          el("div", { class: "row" }, [
+            el("p", { class: "copy-quiet" }, ["Select the word, then ", keycaps("⌃⌥L"), "."]),
+            el("button", { class: "btn", type: "button", onClick: () => this.desk().layoutFix() }, ["Fix selection"]),
+          ]),
+        ]),
+      ]),
+    ]);
   }
 
   awakePanel() {
@@ -719,7 +1367,11 @@ class DeskApp {
                 running ? "Display stays awake" : "Sleep is allowed",
               ]),
               el("p", { class: "copy-quiet status" }, [
-                running ? `Remaining ${formatDuration(this.status.remainingMs)}` : "Not running",
+                this.status && this.status.error
+                  ? this.status.error
+                  : running
+                    ? `Remaining ${formatDuration(this.status.remainingMs)}`
+                    : "Not running",
               ]),
             ]),
             switchBtn(running, (on) => (on ? this.startAwake() : this.stopAwake()), running ? "Allow sleep" : "Keep awake"),
@@ -737,9 +1389,35 @@ class DeskApp {
       ]),
       el("section", { class: "card" }, [
         el("div", { class: "card-body" }, [
-          this.slider("Stop after (min)", this.settings.defaultTimeoutMin || 0, 0, 240, 15, (v) =>
-            this.patch({ defaultTimeoutMin: v })
-          ),
+          // Typed, not slid: any number of minutes, 0 = never. Saved on Enter or leaving the field
+          // (saving restarts Awake, so not on every keystroke); the draft survives re-renders.
+          el("label", { class: "num-row" }, [
+            el("span", { class: "num-label" }, ["Stop after"]),
+            el("input", {
+              class: "field num-field",
+              type: "text",
+              inputmode: "numeric",
+              "data-focus": "awake-timeout",
+              "aria-label": "Stop after, minutes",
+              value: this.timeoutDraft != null ? this.timeoutDraft : String(this.settings.defaultTimeoutMin || 0),
+              onInput: (e) => {
+                e.target.value = e.target.value.replace(/[^0-9]/g, "").slice(0, 5);
+                this.timeoutDraft = e.target.value;
+              },
+              onKeydown: (e) => {
+                if (e.key === "Enter") e.target.blur();
+                if (e.key === "Escape") { this.timeoutDraft = null; e.target.value = String(this.settings.defaultTimeoutMin || 0); e.target.blur(); }
+              },
+              onBlur: () => {
+                if (this.timeoutDraft == null) return;
+                const min = Math.min(10080, Number(this.timeoutDraft) || 0);
+                this.timeoutDraft = null;
+                if (min !== (this.settings.defaultTimeoutMin || 0)) this.patch({ defaultTimeoutMin: min });
+                else this.render();
+              },
+            }),
+            el("span", { class: "muted" }, ["min · 0 = never"]),
+          ]),
         ]),
       ]),
       this.groupBlock("What else is holding the Mac", [
@@ -859,7 +1537,81 @@ class DeskApp {
       { id: "gigaam", title: "GigaAM", now: false, hint: "Russian ASR, opt-in, not with Parakeet" },
       { id: "parakeet", title: "Parakeet", now: false, hint: "Other languages, opt-in, not with GigaAM" },
     ];
+    const current = this.themeId();
+    const all = window.DESK_THEMES || [];
+    const item = (t) => {
+      const p = t.preview;
+      const on = current === t.id;
+      return el("button", {
+        type: "button",
+        class: "theme-item",
+        "aria-current": on ? "true" : undefined,
+        "data-cuelume-select": true,
+        onClick: () => this.patch({ theme: t.id, themeType: t.id === "system" ? "system" : t.dark ? "dark" : "light" }),
+      }, [
+        p
+          ? el("span", { class: "theme-preview", style: `background:${p.bg}` }, [
+              el("b", { style: `background:${p.side}` }),
+              el("span", {}, [el("i", { style: `background:${p.fg}` }), el("i", { style: `background:${p.fg}` }), el("u", { style: `background:${p.accent}` })]),
+            ])
+          : el("span", { class: "theme-preview" }, [
+              el("b", { style: "background:#181818" }),
+              el("span", { style: "background:linear-gradient(135deg,#fff 50%,#1f1f1f 50%)" }),
+            ]),
+        el("span", {}, [t.label]),
+        on ? el("span", { class: "theme-check" }, ["✓"]) : null,
+      ]);
+    };
+    const section = (label, types) => {
+      const rows = all.filter((t) => types.includes(t.type));
+      return rows.length ? [el("p", { class: "theme-head" }, [label]), ...rows.map(item)] : [];
+    };
     return el("div", { class: "stack" }, [
+      this.groupBlock("Window Style", [
+        el("div", { class: "theme-list" }, [
+          ["mac", "Mac", "Traffic lights at the top left, as VS Code looks on macOS"],
+          ["windows", "Windows", "Title bar with menus and − ▢ ✕ on the right, as VS Code looks on Windows"],
+        ].map(([id, label, hint]) =>
+          el("button", {
+            type: "button",
+            class: "theme-item",
+            "aria-current": this.windowStyle() === id ? "true" : undefined,
+            "data-cuelume-select": true,
+            onClick: () => { this.winMenus = null; this.patch({ windowStyle: id }); },
+          }, [
+            el("span", { class: `style-preview style-${id}` }, [el("b"), el("i"), el("i"), el("i")]),
+            el("span", {}, [el("span", {}, [label]), el("span", { class: "hint", style: "display:block" }, [hint])]),
+            this.windowStyle() === id ? el("span", { class: "theme-check" }, ["✓"]) : null,
+          ])
+        )),
+      ]),
+      this.groupBlock("Icons", [
+        el("div", { class: "theme-list" }, [
+          ["mono", "Monochrome", "One color, like VS Code", ["var(--text)", "var(--text)", "var(--text)"]],
+          ["color", "Colorful", "A colored tile per section, easier to tell apart", ["#ff9500", "#0a84ff", "#28b14c"]],
+        ].map(([id, label, hint, dots]) => {
+          const on = (this.settings.iconStyle === "color" ? "color" : "mono") === id;
+          return el("button", {
+            type: "button",
+            class: "theme-item",
+            "aria-current": on ? "true" : undefined,
+            "data-cuelume-select": true,
+            onClick: () => this.patch({ iconStyle: id }),
+          }, [
+            el("span", { class: "icons-preview" }, dots.map((c) => el("i", { style: `background:${c}${id === "mono" ? ";opacity:.7" : ""}` }))),
+            el("span", {}, [el("span", {}, [label]), el("span", { class: "hint", style: "display:block" }, [hint])]),
+            on ? el("span", { class: "theme-check" }, ["✓"]) : null,
+          ]);
+        })),
+      ]),
+      this.groupBlock("Color Theme", [
+        el("div", { class: "theme-list" }, [
+          item({ id: "system", label: "Follow the Mac (Light Modern / Dark Modern)", preview: null }),
+          ...section("Light", ["light"]),
+          ...section("Dark", ["dark"]),
+          ...section("High contrast", ["hcLight", "hcDark"]),
+        ]),
+      ], "VS Code's own color themes, copied from its theme files."),
       this.groupBlock(
         "Tools",
         list.map((tool) =>
@@ -1457,6 +2209,128 @@ class DeskApp {
     ]);
   }
 
+  linksPanel() {
+    const api = this.desk();
+    const account = this.account;
+    if (!account) return el("p", { class: "muted" }, ["Loading…"]);
+    const signIn = async () => {
+      this.linkNote.koveh = "Signing in…";
+      this.render();
+      const res = api && api.accountLogin ? await api.accountLogin(this.linkMail, this.linkPass) : { ok: false, error: "Open the app." };
+      this.linkPass = "";
+      this.linkNote.koveh = res.ok ? "" : (res.error || "Could not sign in.");
+      if (res.ok) this.account = res;
+      this.render();
+    };
+    const keyRow = (id, title, hint) => {
+      const saved = (this.keys || []).find((item) => item.id === id);
+      return el("div", { class: "group-row" }, [
+        el("div", { class: "row-main" }, [
+          el("p", {}, [title]),
+          el("p", { class: "hint" }, [this.linkNote[id] || (saved && saved.set ? `Saved · ${saved.keyHint}` : hint)]),
+        ]),
+        el("span", { class: "row-actions" }, [
+          textField("", "API key", async (value) => {
+            if (!value.trim() || !api || !api.keysSet) return;
+            this.keys = await api.keysSet(id, value.trim());
+            const res = api.connectorsCheck ? await api.connectorsCheck(id) : { ok: false, error: "Open the app." };
+            this.linkNote[id] = res.ok ? (res.detail || "Connected") : (res.error || "Not accepted");
+            this.render();
+          }, "password"),
+        ]),
+      ]);
+    };
+    const accountBlock = account.signedIn
+      ? [
+          el("div", { class: "group-row" }, [
+            el("div", { class: "row-main" }, [
+              el("p", {}, [account.email]),
+              el("p", { class: "hint" }, ["Signed in to koveh.com. Drop uploads still use the API key on the Drop page."]),
+            ]),
+            el("button", {
+              class: "btn btn-sm",
+              type: "button",
+              onClick: async () => {
+                this.account = api.accountLogout ? await api.accountLogout() : { signedIn: false };
+                this.render();
+              },
+            }, ["Sign out"]),
+          ]),
+        ]
+      : [
+          el("div", { class: "group-row" }, [
+            el("div", { class: "row-main" }, [
+              el("p", {}, ["koveh.com"]),
+              el("p", { class: "hint" }, [this.linkNote.koveh || "Email and password. 5 GB for files and recordings, and AI tokens when the account is topped up."]),
+            ]),
+          ]),
+          el("div", { class: "group-row" }, [
+            el("input", {
+              class: "field",
+              type: "email",
+              placeholder: "Email",
+              "data-focus": "link-mail",
+              value: this.linkMail,
+              onInput: (e) => { this.linkMail = e.target.value; },
+            }),
+            el("input", {
+              class: "field",
+              type: "password",
+              placeholder: "Password",
+              "data-focus": "link-pass",
+              value: this.linkPass,
+              onInput: (e) => { this.linkPass = e.target.value; },
+              onKeydown: (e) => { if (e.key === "Enter") signIn(); },
+            }),
+            el("button", { class: "btn btn-sm btn-primary", type: "button", onClick: signIn }, ["Sign in"]),
+            el("button", {
+              class: "btn btn-sm",
+              type: "button",
+              onClick: () => api && api.openUrl && api.openUrl("https://koveh.com/login"),
+            }, ["In browser"]),
+          ]),
+        ];
+    return el("div", { class: "stack" }, [
+      this.groupBlock("koveh.com", accountBlock),
+      this.groupBlock("Meetings", [
+        el("div", { class: "group-row" }, [
+          el("div", { class: "row-main" }, [
+            el("p", {}, ["Fathom"]),
+            el("p", { class: "hint" }, [this.fathomOn ? "The Fathom app on this Mac is signed in." : "Sign in to the Fathom app on this Mac. Desk reads it from there."]),
+          ]),
+          el("button", {
+            class: "btn btn-sm",
+            type: "button",
+            onClick: () => {
+              if (this.fathomOn) { this.tab = "fathom"; this.render(); this.pollStatus(); }
+              else if (api && api.openUrl) api.openUrl("https://fathom.video");
+            },
+          }, [this.fathomOn ? "Open" : "Get Fathom"]),
+        ]),
+        keyRow("fireflies", "Fireflies", "Paste an API key. Desk checks it with Fireflies."),
+        keyRow("tldv", "tl;dv", "Paste an API key. Desk checks it with tl;dv."),
+        el("div", { class: "group-row" }, [
+          el("div", { class: "row-main" }, [
+            el("p", {}, ["Google Calendar"]),
+            el("p", { class: "hint" }, ["Add another Google account in System Settings. The week view is on Fathom."]),
+          ]),
+          el("button", { class: "btn btn-sm", type: "button", onClick: () => api && api.calendarConnect && api.calendarConnect() }, ["Add account"]),
+        ]),
+        el("div", { class: "group-row" }, [
+          el("div", { class: "row-main" }, [
+            el("p", {}, ["Telegram"]),
+            el("p", { class: "hint" }, ["Files sent through Drop can also go to Telegram."]),
+          ]),
+          el("button", {
+            class: "btn btn-sm",
+            type: "button",
+            onClick: () => { this.tab = "drop"; this.render(); this.pollStatus(); },
+          }, ["Open Drop"]),
+        ]),
+      ]),
+    ]);
+  }
+
   fathomPanel() {
     const page = this.fathom;
     const api = this.desk();
@@ -1591,6 +2465,7 @@ class DeskApp {
       ]);
     const enqueue = (paths) => this.dropAction((api) => api.dropEnqueue(paths));
     return el("div", { class: "stack" }, [
+      this.saveChoices(),
       el("section", { class: "card" }, [
         el("div", { class: "card-body stack-tight" }, [
           el("div", { class: "row" }, [
@@ -2107,7 +2982,7 @@ class DeskApp {
     const textarea = el("textarea", {
       class: "composer-input",
       rows: "1",
-      placeholder: c.hasKey ? "Message Claude…" : "Add an Anthropic key in API keys first",
+      placeholder: c.hasKey ? "Message…" : "Add an API key first",
       "data-focus": "chat",
       "data-cuelume-type": true,
       onInput: (e) => {
@@ -2125,7 +3000,7 @@ class DeskApp {
     return el("div", { class: "chat" }, [
       !c.hasKey
         ? el("div", { class: "card card-body row" }, [
-            el("p", {}, ["Chat needs an Anthropic API key."]),
+            el("p", {}, ["Chat needs an API key. OpenAI, Claude, or Grok."]),
             el("button", { class: "btn btn-primary", type: "button", onClick: () => { this.tab = "keys"; this.render(); } }, ["Add key"]),
           ])
         : null,
@@ -2142,6 +3017,7 @@ class DeskApp {
         el("div", { class: "composer-bar" }, [
           chip("live", c.liveChars ? "Meeting transcript" : "Meeting transcript (none)", !c.liveChars),
           chip("clipboard", "Clipboard"),
+          chip("history", "Clipboard history"),
           chip("system", "System"),
           el("span", { class: "spacer" }),
           el(
@@ -2298,46 +3174,41 @@ class DeskApp {
     const gb = (mb) => (mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${Math.round(mb)} MB`);
     const pct = (v) => `${Math.max(0, Math.min(100, (v / m.total_gb) * 100)).toFixed(1)}%`;
     const tight = m.free_pct != null && m.free_pct < 20;
-    const apps = [...snap.apps].sort((a, b) => (this.sysSort === "energy" ? b.energy_avg - a.energy_avg : b.mem_mb - a.mem_mb)).slice(0, 25);
+    const st = this.sysTable || { id: this.sysSort === "energy" ? "energy" : "mem", dir: "desc" };
+    const val = { name: (x) => x.name.toLowerCase(), mem: (x) => x.mem_mb, cpu: (x) => x.cpu || 0, energy: (x) => x.energy_avg || 0 }[st.id];
+    const apps = [...snap.apps]
+      .sort((a, b) => {
+        const x = val(a), y = val(b);
+        const c = x < y ? -1 : x > y ? 1 : 0;
+        return st.dir === "asc" ? c : -c;
+      })
+      .slice(0, 40);
     const maxMem = Math.max(...snap.apps.map((a) => a.mem_mb), 1);
     const age = Math.max(0, Math.round(Date.now() / 1000 - snap.at));
     const quittable = (app) => app.name !== "macOS" && app.name !== "Koveh Desk" && app.processes.some((p) => p.path.includes(".app/"));
-    const sortChip = (id, label) =>
-      el("button", {
-        type: "button",
-        class: `chip${this.sysSort === id ? " chip-on" : ""}`,
-        "data-cuelume-select": true,
-        onClick: () => {
-          this.sysSort = id;
-          this.render();
-        },
-      }, [label]);
-    const appRows = apps.flatMap((app) => {
+    const tableRows = apps.flatMap((app) => {
       const open = this.sysOpen.has(app.name);
       const confirming = this.sysConfirm === app.name;
-      const rows = [
-        el("div", { class: "group-row sys-app" }, [
-          el("button", {
-            type: "button",
-            class: "sys-toggle",
-            "aria-expanded": String(open),
-            onClick: () => {
-              if (open) this.sysOpen.delete(app.name);
-              else this.sysOpen.add(app.name);
-              this.render();
-            },
-          }, [open ? "▾" : "▸"]),
-          el("div", { class: "row-main" }, [
-            el("p", { class: "row-title" }, [app.name]),
-            el("div", { class: "sys-bar" }, [el("span", { style: `width:${((app.mem_mb / maxMem) * 100).toFixed(1)}%` })]),
-          ]),
-          el("span", { class: "sys-num status" }, [gb(app.mem_mb)]),
-          el("span", { class: "sys-num status muted", title: "Energy impact: now / average" }, [`⚡${app.energy_avg}`]),
-          quittable(app)
+      const toggle = () => {
+        if (open) this.sysOpen.delete(app.name);
+        else this.sysOpen.add(app.name);
+        this.render();
+      };
+      const rows = [{
+        key: app.name,
+        onClick: toggle,
+        cells: {
+          caret: el("span", { class: "dt-caret", "aria-hidden": "true" }, [open ? "▾" : "▸"]),
+          name: el("span", { class: "dt-name" }, [app.name, el("span", { class: "dt-count" }, [`${app.processes.length}`])]),
+          mem: this.memCell(gb(app.mem_mb), app.mem_mb / maxMem),
+          cpu: `${(app.cpu || 0).toFixed(1)}%`,
+          energy: String(app.energy_avg),
+          act: quittable(app)
             ? el("button", {
                 class: `btn btn-sm${confirming ? " btn-primary" : " btn-ghost"}`,
                 type: "button",
-                onClick: async () => {
+                onClick: async (e) => {
+                  e.stopPropagation();
                   if (!confirming) {
                     this.sysConfirm = app.name;
                     this.render();
@@ -2348,22 +3219,36 @@ class DeskApp {
                   this.render();
                 },
               }, [confirming ? "Quit?" : "Quit"])
-            : el("span", { class: "sys-num" }),
-        ]),
-      ];
+            : null,
+        },
+      }];
       if (open) {
-        rows.push(
-          ...app.processes.slice(0, 30).map((p) =>
-            el("div", { class: "group-row sys-proc" }, [
-              el("div", { class: "row-main" }, [el("p", { class: "row-title" }, [p.name]), el("p", { class: "hint mono" }, [`pid ${p.pid}`])]),
-              el("span", { class: "sys-num status" }, [gb(p.mem_mb)]),
-              el("span", { class: "sys-num status muted" }, [`${p.cpu}%`]),
-              el("span", { class: "sys-num" }),
-            ])
-          )
-        );
+        rows.push(...app.processes.slice(0, 30).map((p) => ({
+          key: `${app.name}:${p.pid}`,
+          sub: true,
+          cells: {
+            name: el("span", { class: "dt-name" }, [p.name, el("span", { class: "dt-pid mono" }, [`${p.pid}`])]),
+            mem: this.memCell(gb(p.mem_mb), p.mem_mb / maxMem),
+            cpu: `${p.cpu}%`,
+            energy: p.energy != null ? String(p.energy) : "",
+          },
+        })));
       }
       return rows;
+    });
+    const appsTable = this.dataTable({
+      cols: [
+        { id: "caret", width: "22px" },
+        { id: "name", label: "App", width: "minmax(0,1fr)", sort: true },
+        { id: "mem", label: "Memory", width: "150px", align: "right", sort: true },
+        { id: "cpu", label: "CPU", width: "64px", align: "right", sort: true },
+        { id: "energy", label: "Energy", width: "64px", align: "right", sort: true },
+        { id: "act", width: "62px", align: "right" },
+      ],
+      rows: tableRows,
+      sort: st.id,
+      dir: st.dir,
+      onSort: (id) => { this.sysTable = st; this.sortBy("sysTable", id); },
     });
     return el("div", { class: "stack" }, [
       this.systemSwitch(),
@@ -2404,11 +3289,8 @@ class DeskApp {
       ]),
       this.metersCard(),
       el("div", {}, [
-        el("div", { class: "row", style: "margin:0 2px 6px" }, [
-          el("p", { class: "group-label", style: "margin:0" }, ["Apps"]),
-          el("span", { class: "pill-row" }, [sortChip("mem", "Memory"), sortChip("energy", "Energy")]),
-        ]),
-        el("div", { class: "group" }, appRows),
+        el("p", { class: "group-label" }, ["Apps"]),
+        appsTable,
         el("p", { class: "group-foot" }, [
           `Updated ${age} s ago · ${snap.apps.length} apps, ${snap.apps.reduce((n, a) => n + a.processes.length, 0)} processes. Quit asks the app politely; it can still ask to save.`,
         ]),
@@ -2543,41 +3425,64 @@ class DeskApp {
       this.diskPath = [...trail.slice(1).map((n) => n.path), c.path];
       this.render();
     };
-    const rows = (node.children || []).map((c) =>
-      el("div", { class: `group-row${c.children ? " disk-dir" : ""}` }, [
-        el("button", { type: "button", class: "sys-toggle", disabled: !c.children || undefined, onClick: () => open(c) }, [c.children ? "▸" : ""]),
-        el("div", { class: "row-main", onClick: () => c.children && open(c) }, [
-          el("p", { class: "row-title" }, [c.rest ? "Smaller items" : c.name]),
-          el("div", { class: "sys-bar" }, [el("span", { style: `width:${((c.size / maxChild) * 100).toFixed(1)}%` })]),
-        ]),
-        el("span", { class: "sys-num status" }, [size(c.size)]),
-        c.rest ? el("span", { class: "row-actions" }) : actions(c.path, true, `tree:${c.path}`),
-      ])
-    );
-    const hogs = (d.hogs || []).slice(0, 14).map((h) =>
-      el("div", { class: "group-row" }, [
-        el("div", { class: "row-main" }, [el("p", { class: "row-title" }, [h.title]), el("p", { class: "hint row-title" }, [h.hint || short(h.path)])]),
-        el("span", { class: "sys-num status" }, [size(h.size)]),
-        actions(h.path, h.action === "trash", `hog:${h.path}`),
-      ])
-    );
-    const files = (d.big_files || []).slice(0, 10).map((f) =>
-      el("div", { class: "group-row" }, [
-        el("div", { class: "row-main" }, [el("p", { class: "row-title" }, [f.path.split("/").pop()]), el("p", { class: "hint row-title" }, [short(f.path)])]),
-        el("span", { class: "sys-num status" }, [size(f.size)]),
-        actions(f.path, true, `file:${f.path}`),
-      ])
-    );
+    const sizeCols = (first) => [
+      { id: "caret", width: "22px" },
+      { id: "name", label: first, width: "minmax(0,1fr)" },
+      { id: "size", label: "Size", width: "150px", align: "right" },
+      { id: "act", width: "190px", align: "right" },
+    ];
+    const folderTable = this.dataTable({
+      cols: sizeCols("Folder"),
+      empty: "Nothing big in here.",
+      rows: (node.children || []).map((c) => ({
+        key: c.path,
+        onClick: c.children ? () => open(c) : null,
+        cells: {
+          caret: c.children ? el("span", { class: "dt-caret" }, ["▸"]) : null,
+          name: el("span", { class: "dt-name" }, [c.rest ? "Smaller items" : c.name]),
+          size: this.memCell(size(c.size), c.size / maxChild),
+          act: c.rest ? null : el("span", { onClick: (e) => e.stopPropagation() }, [actions(c.path, true, `tree:${c.path}`)]),
+        },
+      })),
+    });
+    const maxHog = Math.max(...(d.hogs || []).map((h) => h.size), 1);
+    const hogTable = (d.hogs || []).length
+      ? this.dataTable({
+          cols: sizeCols("What"),
+          rows: d.hogs.slice(0, 14).map((h) => ({
+            key: h.path,
+            cells: {
+              name: el("span", { class: "dt-two" }, [el("span", { class: "dt-name" }, [h.title]), el("span", { class: "hint dt-name" }, [h.hint || short(h.path)])]),
+              size: this.memCell(size(h.size), h.size / maxHog),
+              act: actions(h.path, h.action === "trash", `hog:${h.path}`),
+            },
+          })),
+        })
+      : null;
+    const maxFile = Math.max(...(d.big_files || []).map((f) => f.size), 1);
+    const fileTable = (d.big_files || []).length
+      ? this.dataTable({
+          cols: sizeCols("File"),
+          rows: d.big_files.slice(0, 10).map((f) => ({
+            key: f.path,
+            cells: {
+              name: el("span", { class: "dt-two" }, [el("span", { class: "dt-name" }, [f.path.split("/").pop()]), el("span", { class: "hint dt-name" }, [short(f.path)])]),
+              size: this.memCell(size(f.size), f.size / maxFile),
+              act: actions(f.path, true, `file:${f.path}`),
+            },
+          })),
+        })
+      : null;
     return el("div", { class: "stack" }, [
       card,
-      hogs.length ? this.groupBlock("Space hogs", hogs, "Trash is reversible: items stay in the Trash until you empty it.") : null,
+      hogTable ? el("div", {}, [el("p", { class: "group-label" }, ["Space hogs"]), hogTable, el("p", { class: "group-foot" }, ["Trash is reversible: items stay in the Trash until you empty it."])]) : null,
       el("div", {}, [
         el("p", { class: "group-label" }, ["Folders"]),
         crumbs,
-        el("div", { class: "group" }, rows.length ? rows : [el("div", { class: "group-row" }, [el("p", { class: "muted" }, ["Nothing big in here."])])]),
+        folderTable,
         el("p", { class: "group-foot" }, [`${short(node.path)} · ${size(node.size)} · ${node.files.toLocaleString()} files. Folders under 64 MB are grouped.`]),
       ]),
-      files.length ? this.groupBlock("Largest files", files) : null,
+      fileTable ? el("div", {}, [el("p", { class: "group-label" }, ["Largest files"]), fileTable]) : null,
       this.groupBlock("For AI", [
         el("div", { class: "group-row" }, [
           el("div", { class: "row-main" }, [el("p", {}, ["Same data from the terminal"]), el("p", { class: "hint mono" }, ["~/.koveh-drop/diskscan.py summary   (scan, json)"])]),
@@ -2604,7 +3509,7 @@ class DeskApp {
               if (!v.trim()) return;
               this.keys = await api.keysSet(k.id, v.trim());
               this.keyTest = null;
-              if (k.id === "anthropic") this.chat = await api.chatStatus();
+              if (k.used === "Chat") this.chat = await api.chatStatus();
               this.render();
             }, "password"),
             k.set
@@ -2613,6 +3518,7 @@ class DeskApp {
                   type: "button",
                   onClick: async () => {
                     this.keys = await api.keysSet(k.id, "");
+                    if (k.used === "Chat") this.chat = await api.chatStatus();
                     this.render();
                   },
                 }, ["Remove"])
@@ -2624,9 +3530,9 @@ class DeskApp {
       this.groupBlock("Check", [
         el("div", { class: "group-row" }, [
           el("div", { class: "row-main" }, [
-            el("p", {}, ["Anthropic key"]),
+            el("p", {}, ["Chat key"]),
             el("p", { class: `hint${this.keyTest && !this.keyTest.ok ? " danger" : ""}` }, [
-              this.keyTest ? (this.keyTest.ok ? "Works: Claude Opus 5.5 is reachable." : this.keyTest.message) : "Makes one free request to list the model.",
+              this.keyTest ? (this.keyTest.ok ? this.keyTest.message || "The selected model is reachable." : this.keyTest.message) : "Checks whichever model Assistant is using.",
             ]),
           ]),
           el("button", {
@@ -2650,6 +3556,218 @@ class DeskApp {
           el("button", { class: "btn btn-sm", type: "button", onClick: () => { this.tab = "drop"; this.render(); this.pollStatus(); } }, ["Open Koveh Drop"]),
         ]),
       ]),
+    ]);
+  }
+
+  async loadClip() {
+    this.clip = await this.desk().clipList({ query: this.clipQuery, limit: 200 });
+    this.render();
+  }
+
+  async clipSet(patch) {
+    this.clipNote = "";
+    await this.desk().clipSettings(patch);
+    this.settings = await this.desk().getSettings();
+    await this.loadClip();
+  }
+
+  async clipUnlock() {
+    this.clipBusy = true;
+    this.render();
+    const r = await this.desk().clipUnlock();
+    this.clipBusy = false;
+    this.clipNote = r && !r.ok ? r.error || "" : "";
+    await this.loadClip();
+  }
+
+  clipboardPanel() {
+    const api = this.desk();
+    const c = this.clip;
+    if (!c) return el("p", { class: "muted" }, ["Loading…"]);
+    const free = c.free;
+    const rc = c.raycast || {};
+    const when = (ms) => {
+      const d = new Date(ms);
+      const today = new Date().toDateString() === d.toDateString();
+      return today ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString([], { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+    };
+    const lockedNote = c.locked
+      ? el("div", { class: "group-row" }, [
+          el("div", {}, [
+            el("p", {}, [`${c.locked} older item${c.locked === 1 ? "" : "s"} locked`]),
+            el("p", { class: "hint" }, [`The newest ${free} are open. Touch ID, or your Mac password, opens the rest for ${c.unlockMin} min.`]),
+          ]),
+          el("button", { class: "btn btn-primary", type: "button", disabled: this.clipBusy || undefined, onClick: () => this.clipUnlock() }, [this.clipBusy ? "Waiting…" : "Unlock"]),
+        ])
+      : null;
+    const search = el("input", {
+      class: "field",
+      type: "search",
+      placeholder: "Search history",
+      value: this.clipQuery,
+      "data-focus": "clip-search",
+      onInput: (e) => {
+        this.clipQuery = e.target.value;
+        clearTimeout(this.clipSearchTimer);
+        this.clipSearchTimer = setTimeout(() => this.loadClip(), 200);
+      },
+    });
+    const rows = c.items.map((i) =>
+      el("div", { class: "group-row clip-row" }, [
+        el("div", { class: "clip-main", style: "cursor:pointer", onClick: () => api.clipPaste(i.id) }, [
+          el("p", { class: `clip-text${i.kind === "file" || i.kind === "link" ? " mono" : ""}` }, [i.text]),
+          el("p", { class: "hint status" }, [
+            [when(i.at), i.app, i.kind !== "text" ? i.kind : "", i.src === "raycast" ? "Raycast" : "", i.count > 1 ? `×${i.count}` : ""].filter(Boolean).join(" · "),
+          ]),
+        ]),
+        el("div", { class: "clip-actions" }, [
+          el("button", { class: `btn btn-sm${i.pinned ? " btn-primary" : ""}`, type: "button", onClick: async () => { await api.clipPin(i.id); await this.loadClip(); } }, [i.pinned ? "Marked" : "Mark"]),
+          el("button", { class: "btn btn-sm", type: "button", "aria-label": "Delete", onClick: async () => { await api.clipRemove(i.id); await this.loadClip(); } }, ["Delete"]),
+        ]),
+      ])
+    );
+    const seg = (id, label) =>
+      el("button", { type: "button", class: `seg${c.lock === id ? " seg-on" : ""}`, "data-cuelume-select": true, onClick: () => this.clipSet({ clipLock: id }) }, [label]);
+    const raycastLine = !rc.installed
+      ? "Raycast is not installed."
+      : rc.state === "error"
+        ? rc.error
+        : rc.state === "syncing"
+          ? "Syncing…"
+          : rc.syncedAt
+            ? `Synced ${timeAgo(rc.syncedAt / 1000)}. Every 10 minutes while Desk runs.`
+            : "First sync asks the Keychain for Raycast's key. Choose Always Allow.";
+    return el("div", { class: "stack" }, [
+      el("section", { class: "card" }, [
+        el("div", { class: "card-body stack-tight" }, [
+          el("div", { class: "row" }, [
+            el("div", {}, [
+              el("p", { class: "status-label" }, ["History"]),
+              el("p", { class: "status-title" }, [c.state === "on" ? `${c.count.toLocaleString()} items` : c.state === "off" ? "Not recording" : "Not running"]),
+              el("p", { class: "copy-quiet status" }, [
+                c.error ||
+                  (c.lock === "off"
+                    ? "Everything is open, to you and the assistant."
+                    : c.unlocked
+                      ? `Unlocked until ${new Date(c.unlockedUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                      : `Newest ${free} open · older need Touch ID`),
+              ]),
+            ]),
+            c.unlocked && c.lock !== "off"
+              ? el("button", { class: "btn", type: "button", onClick: async () => { await api.clipLock(); await this.loadClip(); } }, ["Lock now"])
+              : null,
+          ]),
+          search,
+          this.clipNote ? el("p", { class: "hint" }, [this.clipNote]) : null,
+        ]),
+      ]),
+      el("div", { class: "group" }, [
+        ...rows,
+        !rows.length ? el("div", { class: "group-row" }, [el("p", { class: "muted" }, [this.clipQuery ? "Nothing matches in the open items." : "Copy something; it shows up here."])]) : null,
+        lockedNote,
+      ].filter(Boolean)),
+      c.total > c.items.length ? el("p", { class: "group-foot" }, [`Showing ${c.items.length} of ${c.total.toLocaleString()}. Search to narrow. Click a line to paste it.`]) : el("p", { class: "group-foot" }, ["Click a line to paste it into the app behind Desk."]),
+      this.groupBlock(
+        "Marked",
+        (c.pinned || []).length
+          ? c.pinned.map((i) =>
+              el("div", { class: "group-row" }, [
+                el("div", { class: "clip-main", style: "cursor:pointer", onClick: () => api.clipPaste(i.id) }, [
+                  el("p", { style: "white-space:pre-wrap;margin:0" }, [i.text]),
+                  el("p", { class: "hint status" }, [[when(i.at), i.app].filter(Boolean).join(" · ")]),
+                ]),
+                el("button", { class: "btn btn-sm", type: "button", onClick: async () => { await api.clipPin(i.id); await this.loadClip(); } }, ["Unmark"]),
+              ])
+            )
+          : [el("div", { class: "group-row" }, [el("p", { class: "muted" }, ["Nothing marked. Mark keeps a copy here, open, even when the rest is locked."])])],
+        "Your marks only. The whole text stays visible."
+      ),
+      this.groupBlock("Access", [
+        el("div", { class: "group-row" }, [
+          el("div", {}, [el("p", {}, ["Older items"]), el("p", { class: "hint" }, ["Touch ID, with your Mac password as the fallback. Off opens everything."])]),
+          el("div", { class: "segmented" }, [seg("mac", "Touch ID or password"), seg("off", "Off")]),
+        ]),
+        el("div", { class: "group-row" }, [
+          el("div", { style: "flex:1" }, [
+            this.slider("Open without unlocking (newest items)", free, 0, 300, 10, (v) => {
+              clearTimeout(this.clipFreeTimer);
+              this.clip = { ...c, free: v };
+              this.clipFreeTimer = setTimeout(() => this.clipSet({ clipFree: v }), 300);
+            }),
+          ]),
+        ]),
+        el("div", { class: "group-row" }, [
+          el("div", { style: "flex:1" }, [
+            this.slider("Unlock lasts (min)", c.unlockMin, 1, 60, 1, (v) => {
+              clearTimeout(this.clipMinTimer);
+              this.clipMinTimer = setTimeout(() => this.clipSet({ clipUnlockMin: v }), 300);
+            }),
+          ]),
+        ]),
+      ], "The assistant's “Clipboard history” chip sees exactly what this pane shows: the open items, or all of them while unlocked. Passwords copied from 1Password, Bitwarden or the Passwords app are never stored."),
+      this.groupBlock("Sources", [
+        el("div", { class: "group-row" }, [
+          el("div", {}, [el("p", {}, ["Record clipboard"]), el("p", { class: "hint" }, ["Encrypted with your Keychain, kept until you delete it"])]),
+          switchBtn(c.state !== "off", (on) => this.clipSet({ clipHistory: on }), "Record clipboard"),
+        ]),
+        el("div", { class: "group-row" }, [
+          el("div", {}, [el("p", {}, ["Raycast clipboard history"]), el("p", { class: "hint" }, [raycastLine])]),
+          el("div", { class: "row", style: "gap:8px" }, [
+            rc.installed && this.settings.clipRaycast !== false
+              ? el("button", { class: "btn btn-sm", type: "button", disabled: rc.state === "syncing" || undefined, onClick: async () => { this.clip = { ...c, raycast: { ...rc, state: "syncing" } }; this.render(); await api.clipSync(); await this.loadClip(); } }, ["Sync now"])
+              : null,
+            switchBtn(this.settings.clipRaycast !== false, (on) => this.clipSet({ clipRaycast: on }), "Raycast clipboard history"),
+          ]),
+        ]),
+      ]),
+    ]);
+  }
+
+  // A real table: fixed columns so every row lines up, a sticky header whose sortable columns
+  // toggle ▲/▼, compact rows, numbers right-aligned in tabular figures.
+  //   cols: [{ id, label, width: "1fr" | "90px", align: "right", sort: true }]
+  //   rows: [{ key, cells: { [colId]: node | string }, sub: bool, muted: bool, onClick }]
+  dataTable({ cols, rows, sort, dir, onSort, empty }) {
+    const template = cols.map((c) => c.width || "1fr").join(" ");
+    const head = el("div", { class: "dt-row dt-head", role: "row" }, cols.map((c) => {
+      const on = c.sort && sort === c.id;
+      const label = [c.label || "", on ? el("span", { class: "dt-arrow" }, [dir === "asc" ? "▲" : "▼"]) : null];
+      return c.sort
+        ? el("button", {
+            type: "button",
+            role: "columnheader",
+            class: `dt-cell dt-sort${c.align === "right" ? " dt-right" : ""}${on ? " dt-on" : ""}`,
+            "aria-sort": on ? (dir === "asc" ? "ascending" : "descending") : undefined,
+            onClick: () => onSort && onSort(c.id),
+          }, label)
+        : el("span", { role: "columnheader", class: `dt-cell${c.align === "right" ? " dt-right" : ""}` }, label);
+    }));
+    const body = rows.length
+      ? rows.map((r) =>
+          el("div", {
+            role: "row",
+            class: `dt-row${r.sub ? " dt-sub" : ""}${r.muted ? " dt-muted" : ""}${r.onClick ? " dt-click" : ""}`,
+            onClick: r.onClick || null,
+          }, cols.map((c) => {
+            const v = r.cells[c.id];
+            return el("span", { role: "cell", class: `dt-cell${c.align === "right" ? " dt-right" : ""}${c.cls ? ` ${c.cls}` : ""}` }, v == null ? [] : [v]);
+          }))
+        )
+      : [el("div", { class: "dt-empty" }, [empty || "Nothing here."])];
+    return el("div", { class: "dtable", role: "table", style: `--dt-cols:${template}` }, [head, ...body]);
+  }
+
+  // Click a column: sort by it; click it again: flip the direction. Names sort A→Z first.
+  sortBy(stateKey, id) {
+    const cur = this[stateKey] || {};
+    this[stateKey] = cur.id === id ? { id, dir: cur.dir === "asc" ? "desc" : "asc" } : { id, dir: id === "name" ? "asc" : "desc" };
+    this.render();
+  }
+
+  memCell(text, frac) {
+    return el("span", { class: "dt-bar-cell" }, [
+      el("span", { class: "status" }, [text]),
+      el("span", { class: "dt-bar" }, [el("i", { style: `width:${(Math.max(0, Math.min(1, frac)) * 100).toFixed(1)}%` })]),
     ]);
   }
 

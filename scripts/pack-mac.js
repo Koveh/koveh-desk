@@ -61,6 +61,12 @@ class MacPackager {
       path.join(this.root, "src", "gaze"),
       path.join(payload, "src", "gaze"),
     ]);
+    // Native helpers compiled on first run (clang): keep-awake, layout switch, clipboard.
+    for (const dir of ["awake", "layout", "clip"]) {
+      if (fs.existsSync(path.join(this.root, "src", dir))) {
+        this.runCmd("ditto", [path.join(this.root, "src", dir), path.join(payload, "src", dir)]);
+      }
+    }
     for (const name of fs.readdirSync(path.join(this.root, "src", "lib"))) {
       fs.copyFileSync(
         path.join(this.root, "src", "lib", name),

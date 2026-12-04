@@ -100,6 +100,10 @@ class FathomMeetings {
     fs.writeFileSync(STATE, JSON.stringify(this.state), { mode: 0o600 });
   }
 
+  installed() {
+    return fs.existsSync(path.join(os.homedir(), "Library/Application Support/Fathom/config.json"));
+  }
+
   async session() {
     if (this.cookie && Date.now() - this.cookieAt < 20 * 60 * 1000) return this.cookie;
     let password = "";

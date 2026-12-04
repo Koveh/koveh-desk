@@ -21,7 +21,11 @@
         position: absolute;
         inset: 0;
         display: grid;
+        /* The head is drawn larger than the tile so it matches the still icon.
+           The track would otherwise stick to the top-left and the face sits low. */
+        place-content: center;
         place-items: center;
+        overflow: hidden;
         border-radius: 57px;
         background: #fafaf9;
       }

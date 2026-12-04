@@ -2,6 +2,8 @@
 
 Менеджер компьютера для программиста. Один стол: keep-awake, сжатие PDF/фото, настройки под следующие тулзы.
 
+Бесплатно и с открытым кодом. Что это и зачем: [docs/ABOUT.md](docs/ABOUT.md). Новая страница — один файл: [docs/ADDING-A-PAGE.md](docs/ADDING-A-PAGE.md). Как участвовать: [CONTRIBUTING.md](CONTRIBUTING.md). Проверка: `npm run check`.
+
 Стек как у Uniqa screen translator: **Electron + Next.js 14 + React 18 + Tailwind**. Не Tauri.
 
 Окно: **Koveh Desk**. Chrome как у системных настроек Apple. Wordmark и крем `#F8F4DF` — с koveh.com (Geist SemiBold). Качество и пресеты — Interior `SliderDetents`.
@@ -30,7 +32,7 @@ npm run pack               # out/ + dist/mac/Koveh Desk.app + Applications + Des
 
 ## Сейчас
 
-- [x] Keep-awake через `/usr/bin/caffeinate` (`-d -i -m -s`). Стоп на quit, без orphan.
+- [x] Keep-awake: NoDisplaySleep плюс idle/system/disk. Включается снова при запуске Desk, если было включено.
 - [x] Сжатие jpeg/png/webp/heic (`sips`) и PDF (`gs` / Ghostscript).
 - [x] Settings: prefs.json, список будущих тулзов.
 - [x] Gaze: TF.js Face Mesh офлайн из `mp-cache` (MediaPipe face — фолбэк, руки — MediaPipe). Human/WebGazer и др. удалены.
@@ -42,6 +44,13 @@ npm run pack               # out/ + dist/mac/Koveh Desk.app + Applications + Des
 - [x] System: легенда памяти и график расхода за 1 ч / 6 ч / 24 ч. Точка каждые 30 секунд, пока Desk запущен. То же для диска.
 - [x] System: Happ (VPN включён, трафик in/out), Claude (% окна и недели), Cursor (тариф). Остаток Cursor в файлах Mac нет.
 - [x] Fathom: список сохранённых встреч. Send кладёт mp4 и текст (ссылка на звонок и share) в Koveh Drop. Новые, после включения, уходят сами. Старые — кнопкой Send.
+- [x] Layout: чужая раскладка (ЙЦУКЕН ↔ QWERTY) и мгновенный ⌃Space. Выделение — ⌃⌥L.
+- [x] Assistant: актуальные модели (GPT-6.2, Claude Fable 5.2 / Opus 5.5, Grok 4.7). Берётся та, для которой ключ уже есть.
+- [x] Clipboard: полная история копий. Последние 50 без пароля, старше — Touch ID или пароль Mac.
+- [x] Board: доска как Miro, сохраняется сразу в `~/Documents/Koveh Desk/Boards`.
+- [x] Write: Markdown, Write / Split / Preview (⌘P), ⌘B ⌘I ⌘K ⌘E, списки продолжаются по Enter, Zen ⌘⇧F, Send to Drop.
+- [x] Work: Jira (мои открытые задачи), Notion (страницы, расшаренные интеграции), Bitbucket (мои PR и ждущие моего ревью). Только чтение, токены в Keychain.
+- [x] Страницы регистрируются сами (`scripts/static-ui/pages.js`), ядро не трогаем.
 
 ## Потом
 

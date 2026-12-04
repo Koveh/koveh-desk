@@ -31,14 +31,14 @@ const COPY = {
   },
 };
 
-export function AppShell({ tab, onTab, awakeOn, children }) {
+export function AppShell({ tab, onTab, awakeOn, title, children }) {
   const page = COPY[tab] || COPY.awake;
 
   return (
     <div className="flex h-full bg-background">
       <aside className="flex w-[212px] flex-col bg-[hsl(var(--color-bg-sidebar))] px-3 pb-3 pt-4">
         <div className="mb-7 px-2">
-          <p className="wordmark text-[17px] text-foreground">koveh</p>
+          <p className="wordmark text-[17px] text-foreground">{title || "koveh"}</p>
           <p className="mt-0.5 text-[11px] text-muted-foreground">Desk</p>
         </div>
         <nav className="flex flex-1 flex-col gap-0.5">

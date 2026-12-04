@@ -12,8 +12,23 @@ const TOOLS = [
   { id: "parakeet", title: "Parakeet", now: false, hint: "Other languages, opt-in, not with GigaAM" },
 ];
 
+const THEMES = [
+  ["system", "System", "#ffffff", "#1e1e1e"],
+  ["light", "Hell", "#ffffff", "#171717"],
+  ["beige", "Beige", "#faf7f2", "#2b2620"],
+  ["solarized-light", "Solarized Light", "#fdf6e3", "#268bd2"],
+  ["github-light", "GitHub Light", "#ffffff", "#0969da"],
+  ["dark", "Dunkel", "#0a0a0a", "#fafafa"],
+  ["nord", "Nord", "#2e3440", "#88c0d0"],
+  ["dracula", "Dracula", "#282a36", "#bd93f9"],
+  ["one-dark", "One Dark", "#282c34", "#61afef"],
+  ["monokai", "Monokai", "#272822", "#a6e22e"],
+  ["solarized-dark", "Solarized Dark", "#002b36", "#2aa198"],
+];
+
 export function SettingsPanel({ settings, onChange }) {
   const tools = settings.tools || {};
+  const theme = settings.theme || "system";
 
   function toggleTool(id, value) {
     const next = { ...tools, [id]: value };
@@ -24,6 +39,26 @@ export function SettingsPanel({ settings, onChange }) {
 
   return (
     <div className="space-y-8">
+      <div>
+        <p className="mb-2 px-1 text-[12px] text-muted-foreground">Appearance</p>
+        <Group>
+          <GroupRow className="flex-wrap gap-2 py-3">
+            {THEMES.map(([id, label, a, b]) => (
+              <button
+                key={id}
+                type="button"
+                className={`inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs hairline ${theme === id ? "bg-accent text-accent-foreground" : "bg-card"}`}
+                onClick={() => onChange({ theme: id })}
+              >
+                <span className="inline-flex h-3.5 w-5 overflow-hidden rounded-[3px]" style={{ background: a }}>
+                  <i className="block h-full w-2/5" style={{ background: b }} />
+                </span>
+                {label}
+              </button>
+            ))}
+          </GroupRow>
+        </Group>
+      </div>
       <div>
         <p className="mb-2 px-1 text-[12px] text-muted-foreground">Tools</p>
         <Group>

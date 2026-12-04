@@ -6,8 +6,10 @@ const path = require("path");
 // The renderer only ever sees whether a key is set and a short hint, never the key itself.
 const PROVIDERS = [
   { id: "anthropic", label: "Anthropic (Claude)", hint: "sk-ant-…", used: "Chat" },
-  { id: "openai", label: "OpenAI", hint: "sk-…", used: "Stored for tools" },
-  { id: "xai", label: "xAI (Grok)", hint: "xai-…", used: "Stored for tools" },
+  { id: "openai", label: "OpenAI", hint: "sk-…", used: "Chat" },
+  { id: "xai", label: "xAI (Grok)", hint: "xai-…", used: "Chat" },
+  { id: "fireflies", label: "Fireflies", hint: "API key", used: "Meetings" },
+  { id: "tldv", label: "tl;dv", hint: "API key", used: "Meetings" },
 ];
 
 class KeyStore {

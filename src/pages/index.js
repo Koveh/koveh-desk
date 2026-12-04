@@ -5,6 +5,7 @@ import { FilesPanel } from "../components/FilesPanel";
 import { SettingsPanel } from "../components/SettingsPanel";
 import { GazePanel } from "../components/GazePanel";
 import { SpeechPanel } from "../components/SpeechPanel";
+import { Onboard } from "../components/Onboard";
 
 const EMPTY_SETTINGS = {
   keepDisplay: true,
@@ -20,6 +21,8 @@ const EMPTY_SETTINGS = {
   ttsVoice: "",
   ttsRate: 0.5,
   gazeEngine: "tfmesh",
+  ownerName: "",
+  onboarded: false,
   tools: {},
 };
 
@@ -49,6 +52,12 @@ export default function Home() {
   useEffect(() => {
     setInApp(Boolean(window.desk));
   }, []);
+
+  useEffect(() => {
+    const id = settings.theme || "system";
+    if (id === "system") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.dataset.theme = id;
+  }, [settings.theme]);
 
   useEffect(() => {
     if (!inApp) return;
@@ -100,8 +109,18 @@ export default function Home() {
     setStatus(await window.desk.awakeStatus());
   }
 
+  const deskName = String(settings.ownerName || "").trim();
   return (
-    <AppShell tab={tab} onTab={setTab} awakeOn={Boolean(status?.running)}>
+    <AppShell tab={tab} onTab={setTab} awakeOn={Boolean(status?.running)} title={deskName ? `${deskName} Desk` : "koveh"}>
+      {!settings.onboarded && (
+        <Onboard
+          onName={(ownerName) => patchSettings({ ownerName })}
+          onShare={(gazeShare) => patchSettings({ gazeShare })}
+          onDone={() => patchSettings({ onboarded: true })}
+        />
+      )}
+      {settings.onboarded && (
+      <>
       {!inApp && (
         <p className="mb-6 text-sm text-muted-foreground">
           Browser preview. Open the Koveh Desk app for keep-awake and compress.
@@ -163,6 +182,8 @@ export default function Home() {
             })
           }
         />
+      )}
+      </>
       )}
     </AppShell>
   );
