@@ -14,6 +14,7 @@ const EMPTY = {
   gazeCursor: true,
   gazeOptions: { dwell: false, hands: true, preview: true, wink: true },
   tools: {},
+  sidebarShown: [],
 };
 
 const COPY = {
@@ -377,7 +378,7 @@ function switchBtn(checked, onChange, label, disabled) {
 class DeskApp {
   constructor(root) {
     this.root = root;
-    this.tab = "awake";
+    this.tab = "blank";
     this.settings = { ...EMPTY, tools: {} };
     this.onStep = 0;
     this.onName = null;
@@ -1049,6 +1050,7 @@ class DeskApp {
   }
 
   render() {
+    if (this.tab !== "settings" && this.tab !== "blank" && !this.sidebarOn(this.tab)) this.tab = "blank";
     if (!this.settings.onboarded) {
       document.title = "Koveh Desk";
       const active = document.activeElement;
@@ -1066,7 +1068,8 @@ class DeskApp {
     }
     if (this.tab !== "links") this.linkPass = "";
     document.title = this.deskName();
-    const page = COPY[this.tab];
+    const blank = this.tab === "blank";
+    const page = COPY[this.tab] || { title: "" };
     const running = Boolean(this.status && this.status.running);
     const scroll = this.root.querySelector(".scroll");
     const keep = scroll && this.renderedTab === this.tab ? scroll.scrollTop : 0;
@@ -1092,7 +1095,7 @@ class DeskApp {
       el("div", { class: "shell" }, [
         this.sidebar(running),
         el("main", { class: "main" }, [
-          full ? this.panel() : el("div", { class: "scroll" }, [
+          full ? this.panel() : blank ? el("div", { class: "scroll" }) : el("div", { class: "scroll" }, [
             el("div", { class: `toolbar${keep > 4 ? " toolbar-scrolled" : ""}` }, [page.title]),
             el("div", { class: `page${entering ? " page-enter" : ""}` }, [
               this.tab === "fathom"
@@ -1198,7 +1201,10 @@ class DeskApp {
       );
     const q = (this.navQuery || "").trim().toLowerCase();
     const hit = (id) => !q || `${COPY[id].title} ${COPY[id].subtitle}`.toLowerCase().includes(q);
-    const groups = NAV.map((group) => ({ ...group, items: group.items.filter(hit) })).filter((g) => g.items.length);
+    const groups = NAV.map((group) => ({
+      ...group,
+      items: group.items.filter((id) => this.sidebarOn(id) && hit(id)),
+    })).filter((g) => g.items.length);
     const search = el("input", {
       type: "search",
       placeholder: "Search",
@@ -1635,6 +1641,16 @@ class DeskApp {
       this.desk().keysStatus().then((k) => { this.keys = k; this.keysLoading = false; this.render(); });
     }
     return el("div", { class: "stack" }, [
+      this.groupBlock(
+        "Sidebar",
+        this.sidebarIds().map((id) =>
+          el("div", { class: "group-row" }, [
+            el("div", {}, [el("p", {}, [COPY[id].title])]),
+            switchBtn(this.sidebarOn(id), (on) => this.toggleSidebar(id, on), COPY[id].title),
+          ])
+        ),
+        "Off until you turn it on. Settings stays at the bottom."
+      ),
       this.keysPanel(),
       this.groupBlock("Text Size", [
         el("div", { class: "group-row" }, [
@@ -3857,6 +3873,29 @@ class DeskApp {
       el("span", { class: "status" }, [text]),
       el("span", { class: "dt-bar" }, [el("i", { style: `width:${(Math.max(0, Math.min(1, frac)) * 100).toFixed(1)}%` })]),
     ]);
+  }
+
+  sidebarIds() {
+    const ids = [];
+    for (const group of NAV) {
+      for (const id of group.items) {
+        if (id !== "settings" && COPY[id] && !ids.includes(id)) ids.push(id);
+      }
+    }
+    return ids;
+  }
+
+  sidebarOn(id) {
+    if (id === "settings") return true;
+    const shown = this.settings && this.settings.sidebarShown;
+    return Array.isArray(shown) && shown.includes(id);
+  }
+
+  toggleSidebar(id, on) {
+    const cur = Array.isArray(this.settings.sidebarShown) ? this.settings.sidebarShown : [];
+    const next = on ? [...cur.filter((item) => item !== id), id] : cur.filter((item) => item !== id);
+    if (!on && this.tab === id) this.tab = "blank";
+    this.patch({ sidebarShown: next });
   }
 
   flagRow(title, hint, key) {

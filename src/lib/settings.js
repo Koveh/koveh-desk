@@ -41,6 +41,7 @@ const DEFAULTS = {
   windowStyle: "mac",
   uiZoom: 1, // interface size, ⌘+ / ⌘− / ⌘0
   sidebarWidth: 240,
+  sidebarShown: [], // side bar starts empty; Settings stays, the rest is chosen there
   stEnabled: false, // screen translator: off until turned on
   stEngine: "auto", // "auto" | "apple" | "ai"
   stTarget: "en",
