@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-HOME_DIR="${HOME:-/Users/daniilkoveh}"
+HOME_DIR="${HOME:?HOME is not set}"
 APP=""
 for candidate in \
   "${REPO}/dist/Koveh Desk-darwin-arm64/Koveh Desk.app" \

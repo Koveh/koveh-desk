@@ -1,2 +1,2 @@
 #!/bin/bash
-exec /bin/bash --noprofile --norc /Users/daniilkoveh/Documents/GitHub/koveh-desk/scripts/launch-app.sh "$@"
+exec /bin/bash --noprofile --norc "$(cd "$(dirname "$0")" && pwd)/launch-app.sh" "$@"

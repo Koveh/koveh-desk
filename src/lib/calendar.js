@@ -163,7 +163,7 @@ function demo() {
   if (dayKey(sunday) !== "2026-11-23") throw new Error("sunday");
   const noon = fromApple(754763400);
   if (!(noon instanceof Date) || Number.isNaN(noon.getTime())) throw new Error("epoch");
-  if (!isGoogle("daniil@gmail.com", "iCloud")) throw new Error("google");
+  if (!isGoogle("user@gmail.com", "iCloud")) throw new Error("google");
   if (isGoogle("University", "iCloud")) throw new Error("not google");
   if (colorOf("#0088FFFF") !== "#0088FF") throw new Error("color");
   console.log("calendar ok");
