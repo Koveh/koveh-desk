@@ -13,9 +13,35 @@ const OPTIONS = {
   hands: true,
   learn: true,
   more: true,
+  // Who moves the pointer: "eyes" (eyes aim, an open hand fine-tunes; old value "both" means the same)
+  // or "hand" (fingers only: the face model is not even loaded, eyes do nothing).
+  pointer: "eyes",
+  lead: "right", // fingers mode: this hand points; either hand pinches
+  aim: "palm", // what moves the pointer: "palm" (whole hand, steadier) or "finger" (index fingertip)
+  actions: {}, // per finger { tap, hold } overrides of FINGER_ACTIONS
   preview: true,
-  scroll: "grab",
+  scroll: "grab", // pinch-and-move: "grab", "joystick" or "off"
+  sound: true,
   wink: true,
+};
+
+// What each finger does: a quick pinch (tap) and a pinch held still (hold). hold "" = no separate
+// hold action (index / middle: a long still pinch is still a click, moving it scrolls / drags).
+const FINGER_ACTIONS = {
+  index: { hold: "", tap: "left" },
+  middle: { hold: "", tap: "right" },
+  ring: { hold: "dictation", tap: "switcher" },
+  pinky: { hold: "live", tap: "spotlight" },
+};
+const ACTION_LABELS = {
+  back: "Back",
+  dictation: "Dictation (macOS)",
+  forward: "Forward",
+  live: "Dictation (Desk)",
+  mission: "Mission Control",
+  spotlight: "Spotlight",
+  switcher: "Previous app",
+  windows: "App windows",
 };
 
 // Two deliberate winks of the same eye within 2 s. A normal blink closes both eyes, so it never counts.
@@ -64,7 +90,12 @@ class HandTips {
     this.holding = false; // set by the cursor while a scroll / drag runs: releasing needs a clearer opening
     this.more = true; // ring / pinky pinches (Options → More gestures)
     this.frame = 0;
+    this.frameMs = 66; // average time between hand frames: the gesture timings scale with it
+    this.lastAt = 0;
     this.ms = 0;
+    this.openAt = 0; // last time the fingers were apart: the pinch aims where the pointer was then
+    this.eager = false; // fingers mode: the hand is the pointer, so no frame skipping to save time
+    this.lead = "right"; // the hand that points when two are in view (the other one only pinches)
     this.video = video;
   }
 
@@ -88,6 +119,9 @@ class HandTips {
     const pairs = [["index", index], ["middle", middle]];
     if (index > HandTips.OFF) pairs.push(["ring", ring], ["pinky", pinky]);
     pairs.sort((a, b) => a[1] - b[1]);
+    // A sloppy index pinch often brings the middle tip close too: it only counts as a middle
+    // pinch (right click / drag) when it is clearly closer than the index tip.
+    if (pairs[0][0] === "middle" && index < middle / HandTips.MIDDLE_MARGIN) pairs.unshift(["index", index]);
     // Open hand: every fingertip well away from the thumb (swipes need it).
     const open = Math.min(index, middle, ring, pinky) > HandTips.ARM;
     return {
@@ -109,15 +143,22 @@ class HandTips {
     // No hand in view: the palm detector is the expensive part, so look only every third frame.
     // Once a hand is tracked it runs every frame.
     this.frame += 1;
-    if (!this.last && this.missing >= 4 && this.frame % 3 !== 0) return null;
+    if (!this.last && this.missing >= 4 && this.frame % (this.eager ? 2 : 3) !== 0) return null;
+    // A hand in view but nowhere near a pinch: every second frame is enough to follow it.
+    // Fingers closing, pinched, or a gesture running: every frame, so the click is not late.
+    const calm = this.last && !this.pinched && !this.holding && this.last.ratio > HandTips.ARM && this.frameMs < 80;
+    if (calm && !this.eager && this.frame % 2 === 1) return null;
     const t0 = performance.now();
-    const result = this.hands.detectForVideo(this.video, t0);
+    const result = this.hands.detectForVideo(this.input || this.video, t0);
     this.ms = performance.now() - t0;
+    if (this.lastAt && t0 - this.lastAt < 500) this.frameMs = this.frameMs * 0.9 + (t0 - this.lastAt) * 0.1;
+    this.lastAt = t0;
     const W = this.video.videoWidth || 1280;
     const H = this.video.videoHeight || 720;
     const out = { left: null, open: false, palm: null, pinch: null, present: false, ratio: 9, right: null, tip: null };
     const handed = result.handednesses || result.handedness || [];
     let best = null;
+    const seen = [];
     (result.landmarks || []).forEach((lm, i) => {
       if (!lm || lm.length < 21) return;
       const label = (handed[i] && (handed[i][0] || handed[i]).categoryName) || "";
@@ -130,7 +171,15 @@ class HandTips {
       if (m.palm.y > HandTips.TYPING_Y) return;
       if (/left/i.test(label)) out.left = m.tip;
       else out.right = m.tip;
+      seen.push(m);
       if (!best || m.ratio < best.ratio) best = m;
+    });
+    // The pointing hand: with two in view, the one on the lead side of the (mirrored) picture.
+    // By position, not by MediaPipe's handedness label, which flips with mirroring.
+    // One hand in view: it points and pinches.
+    let lead = seen[0] || null;
+    seen.forEach((m) => {
+      if (this.lead === "left" ? m.palm.x < lead.palm.x : m.palm.x > lead.palm.x) lead = m;
     });
     if (!best) {
       // A dropped frame or two must not end a drag halfway.
@@ -142,33 +191,57 @@ class HandTips {
       return out;
     }
     this.missing = 0;
+    if (best.ratio > HandTips.ARM * 0.85) this.openAt = t0;
     if (!this.pinched) {
-      // Two frames in a row under the threshold: a pinch, not a finger passing in front of the thumb.
+      // Fingertips touching: a pinch at once. Barely under the threshold: two frames in a row,
+      // so a finger passing in front of the thumb doesn't click. (At 5–10 fps a second frame
+      // costs 100–200 ms, which is what made quick pinches feel ignored.)
       if (best.ratio < HandTips.ON) {
         this.pendingN = this.pending === best.finger ? this.pendingN + 1 : 1;
         this.pending = best.finger;
-        if (this.pendingN >= 2) this.pinched = best.finger;
+        if (this.pendingN >= 2 || best.ratio < HandTips.ON_DEEP) {
+          this.pinched = best.finger;
+          this.pinchedAt = t0;
+          this.minRatio = best.ratio;
+        }
       } else {
         this.pendingN = 0;
       }
     } else {
-      // Release needs two open frames in a row; while scrolling or dragging, a wider opening too,
-      // because a moving hand blurs and the fingers read as apart for a frame.
-      const gap = best.gaps[this.pinched];
-      this.releaseN = gap > (this.holding ? HandTips.OFF_HOLD : HandTips.OFF) ? this.releaseN + 1 : 0;
-      if (this.releaseN >= 2) {
+      // Release: fingers wide open = at once; just past the threshold = two frames in a row.
+      // While scrolling or dragging it needs a wider opening, because a moving hand blurs and
+      // the fingers read as apart for a frame.
+      // The release point follows how tight this pinch got: fingertips that touched (0.05) let go
+      // at ~0.3, not at a fixed 0.45–0.6 that a relaxed hand never reaches (pinches then hung for
+      // seconds and turned into scrolls instead of clicks).
+      // Either hand may hold the pinch: follow whichever has that finger closest to its thumb.
+      const gap = Math.min(...seen.map((m) => m.gaps[this.pinched]));
+      this.minRatio = Math.min(this.minRatio, gap);
+      const cap = this.holding ? HandTips.OFF_HOLD : HandTips.OFF;
+      const off = Math.min(cap, Math.max(HandTips.ON + 0.04, this.minRatio + HandTips.OFF_REL));
+      this.releaseN = gap > off ? this.releaseN + 1 : 0;
+      if (this.releaseN >= 2 || gap > off + 0.12) {
         this.pinched = false;
         this.pendingN = 0;
         this.releaseN = 0;
       }
     }
     Object.assign(out, {
+      // How far the fingers have closed toward a pinch, 0 (open) … 1 (pinched): drawn as a ring.
+      close: this.pinched ? 1 : Math.max(0, Math.min(1, (HandTips.ARM - best.ratio) / (HandTips.ARM - HandTips.ON))),
       open: best.open && !this.pinched,
+      openAt: this.openAt,
       palm: best.palm,
       pinch: this.pinched || null,
+      // The pointing hand: it moves the pointer, and its motion drives scroll / drag even when
+      // the other hand holds the pinch.
+      point: lead.palm,
+      pointOpen: lead.ratio,
+      pointTip: lead.tip,
       present: true,
       ratio: best.ratio,
       tip: best.tip,
+      two: seen.length > 1,
     });
     this.last = out;
     return out;
@@ -200,9 +273,12 @@ class HandTips {
 
 // Thumb–fingertip distance in palm lengths. Under ON = pinched, over OFF = released, under ARM = about to.
 HandTips.ON = 0.3;
-HandTips.OFF = 0.45;
+HandTips.ON_DEEP = 0.2; // fingertips touching: no second frame needed
+HandTips.OFF = 0.42; // release never needs more opening than this
+HandTips.OFF_REL = 0.16; // …and usually only this much past the tightest point of the pinch
+HandTips.MIDDLE_MARGIN = 0.7;
 HandTips.ARM = 0.7;
-HandTips.OFF_HOLD = 0.6;
+HandTips.OFF_HOLD = 0.48;
 HandTips.TYPING_Y = 0.86;
 
 function withTimeout(promise, ms, label) {
@@ -655,6 +731,8 @@ class GazeCursor {
   constructor() {
     this.accuracy = null;
     this.anchor = { x: 0.5, y: 0.5 };
+    this.anchorHist = []; // { t, x, y }: where the pointer was, so a pinch can aim at the moment before it
+    this.audio = null;
     // Drift correction on top of the model: clicks and ⌃⌥R pull it toward where you really looked,
     // it fades back to zero over a few minutes (the next refit has absorbed it by then).
     this.bias = { at: 0, x: 0, y: 0 };
@@ -730,6 +808,10 @@ class GazeCursor {
   applyOptions() {
     this.panel.classList.toggle("hidden", !this.options.preview);
     if (this.hands) this.hands.more = Boolean(this.options.more);
+    if (this.hands) this.hands.lead = this.options.lead === "left" ? "left" : "right";
+    if (this.hands) this.hands.eager = this.fingersOnly();
+    if (!this.fingersOnly() && this.booted && !this.engine) this.startFace();
+    if (this.fingersOnly()) document.body.classList.remove("noface");
     this.showGhost();
     if (!this.options.hands) this.endGesture(performance.now());
     if (!this.options.dwell) this.resetDwell();
@@ -739,31 +821,57 @@ class GazeCursor {
     return window.gazeBridge || {};
   }
 
+  fingersOnly() {
+    return this.options.pointer === "hand";
+  }
+
+  // The face model, loaded at boot in eyes mode or later when you switch from fingers to eyes.
+  async startFace() {
+    if (this.engine || this.faceLoading) return;
+    this.faceLoading = true;
+    this.hud.textContent = "Loading face model…";
+    try {
+      const Ctor = window.GazeEngines.ENGINES[this.engineId] || window.GazeEngines.ENGINES.tfmesh;
+      const engine = new Ctor(this.video);
+      try {
+        await withTimeout(engine.start(), 25000, this.engineId);
+        this.engine = engine;
+      } catch (error) {
+        const fallback = this.engineId === "mediapipe" ? "tfmesh" : "mediapipe";
+        this.note = `${this.engineId} failed (${error.message}). ${fallback} fallback.`;
+        this.engineId = fallback;
+        const other = new window.GazeEngines.ENGINES[fallback](this.video);
+        await withTimeout(other.start(), 25000, fallback);
+        this.engine = other;
+      }
+    } finally {
+      this.faceLoading = false;
+    }
+  }
+
   async boot() {
     this.hud.textContent = "Starting camera…";
     if (this.bridge().onCommand) this.bridge().onCommand((cmd) => this.onCommand(cmd));
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } },
+        // 30, not 60: at 60 fps macOS has to shorten the exposure, so a dim room comes out dark and
+        // noisy. The models run at 10–30 fps anyway.
+        // Fingers mode runs only the hand model (~15 ms), so it can use 60 fps when the camera has it.
+        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: this.fingersOnly() ? 60 : 30 } },
         audio: false,
       });
       this.video.srcObject = stream;
+      const track = stream.getVideoTracks()[0];
+      this.camFps = track && track.getSettings ? Math.round(track.getSettings().frameRate || 0) : 0;
       await this.video.play();
-      this.hud.textContent = "Loading face model…";
-      const Ctor = window.GazeEngines.ENGINES[this.engineId] || window.GazeEngines.ENGINES.tfmesh;
-      this.engine = new Ctor(this.video);
-      try {
-        await withTimeout(this.engine.start(), 25000, this.engineId);
-      } catch (error) {
-        const fallback = this.engineId === "mediapipe" ? "tfmesh" : "mediapipe";
-        this.note = `${this.engineId} failed (${error.message}). ${fallback} fallback.`;
-        this.engineId = fallback;
-        this.engine = new window.GazeEngines.ENGINES[fallback](this.video);
-        await withTimeout(this.engine.start(), 25000, fallback);
-      }
+      this.light = new window.GazeEngines.LowLight(this.video);
+      // Fingers only: no face model at all, so the hand model gets the whole frame budget.
+      if (!this.fingersOnly()) await this.startFace();
       this.hud.textContent = "Loading hand model…";
       this.hands = new HandTips(this.video);
       this.hands.more = Boolean(this.options.more);
+      this.hands.lead = this.options.lead === "left" ? "left" : "right";
+      this.hands.eager = this.fingersOnly();
       try {
         await withTimeout(this.hands.start(), 18000, "hands");
       } catch (error) {
@@ -771,9 +879,12 @@ class GazeCursor {
         this.hands = null;
       }
       await this.loadSamples();
+      this.booted = true;
       this.say(
         this.note ||
-          (this.model.ready()
+          (this.fingersOnly()
+            ? "Finger control is on. Move your hand to point, pinch to click."
+            : this.model.ready()
             ? "Eye control is on. Pinch to click, pinch and hold to scroll."
             : "Eye control is on. Press ⌃⌥T to train: follow the dot for 45 s."),
         4000
@@ -785,7 +896,7 @@ class GazeCursor {
         const d = this.diag;
         const p = this.perf;
         const n = Math.max(1, p.frames);
-        console.log(`diag fps=${this.fps.toFixed(1)} face=${(p.face / n).toFixed(1)}ms hand=${(p.hand / n).toFixed(1)}ms frames=${d.frames} faces=${d.faces} same-frame=${d.nulls} engine=${this.engineId} video=${this.video.videoWidth}x${this.video.videoHeight}`);
+        console.log(`diag fps=${this.fps.toFixed(1)} face=${(p.face / n).toFixed(1)}ms hand=${(p.hand / n).toFixed(1)}ms frames=${d.frames} faces=${d.faces} same-frame=${d.nulls} handfps=${this.hands && this.hands.lastAt && performance.now() - this.hands.lastAt < 1000 ? Math.round(1000 / this.hands.frameMs) : 0} cam=${this.camFps || "?"} light=${this.light ? this.light.mean.toFixed(2) : "-"}x${this.light ? this.light.gain.toFixed(1) : "-"} engine=${this.engineId} video=${this.video.videoWidth}x${this.video.videoHeight}`);
         this.diag = { faces: 0, frames: 0, nulls: 0 };
         this.perf = { face: 0, frames: 0, hand: 0, since: performance.now() };
       }, 5000);
@@ -906,6 +1017,10 @@ class GazeCursor {
 
   onCommand(cmd) {
     if (!cmd || !cmd.type) return;
+    if (this.fingersOnly() && ["calibrate", "train", "jumps", "feedback", "test", "recenter"].includes(cmd.type)) {
+      this.say("Fingers mode: eyes are off. Switch Pointer to Eyes to train.", 2500);
+      return;
+    }
     if (cmd.type === "cancel") this.trainer.cancel();
     if (cmd.type === "calibrate") this.trainer.run("calibrate");
     if (cmd.type === "train") this.trainer.run("train", { mix: Array.isArray(cmd.mix) ? cmd.mix.filter((n) => PATTERNS[n]) : null });
@@ -998,8 +1113,57 @@ class GazeCursor {
     this.dot.classList.remove("click");
     void this.dot.offsetWidth;
     this.dot.classList.add("click");
+    this.beep(button === "right" ? 520 : 880);
     if (button === "right") this.say("Right click", 700);
     return Promise.resolve(done).catch(() => null);
+  }
+
+  showGhost() {
+    if (this.ghost) this.ghost.classList.toggle("show", Boolean(this.options.ghost || this.ghostForced));
+  }
+
+  ghostOn(on) {
+    this.ghostForced = Boolean(on);
+    this.showGhost();
+  }
+
+  drawGhost(p) {
+    if (!this.ghost || !(this.options.ghost || this.ghostForced)) return;
+    this.ghost.style.transform = `translate3d(${p.x * window.innerWidth}px, ${p.y * window.innerHeight}px, 0)`;
+  }
+
+  // A short soft tick, so a click is heard as well as seen (Options → sound).
+  beep(freq) {
+    if (!this.options.sound) return;
+    try {
+      if (!this.audio) this.audio = new AudioContext();
+      const ctx = this.audio;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.07);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.08);
+    } catch (_error) {
+      // no audio device: the visual tap is enough
+    }
+  }
+
+  // Where the pointer was at time t (the latest entry at or before it).
+  anchorAt(t) {
+    for (let i = this.anchorHist.length - 1; i >= 0; i -= 1) {
+      if (this.anchorHist[i].t <= t) return { x: this.anchorHist[i].x, y: this.anchorHist[i].y };
+    }
+    return this.anchorHist.length ? { x: this.anchorHist[0].x, y: this.anchorHist[0].y } : { ...this.anchor };
+  }
+
+  rememberAnchor(now) {
+    const last = this.anchorHist[this.anchorHist.length - 1];
+    if (!last || last.x !== this.anchor.x || last.y !== this.anchor.y) this.anchorHist.push({ t: now, ...this.anchor });
+    while (this.anchorHist.length > 2 && now - this.anchorHist[1].t > 1500) this.anchorHist.shift();
   }
 
   // A pinch click is a free label when something other than the eyes placed it:
@@ -1048,7 +1212,9 @@ class GazeCursor {
     this.fixation.push(g);
     this.fixation = this.fixation.filter((p) => now - p.t < 260);
     const px = (a, b) => Math.hypot((a.x - b.x) * W, (a.y - b.y) * H);
-    const jump = this.accuracy ? Math.max(110, Math.min(220, this.accuracy.px * 1.4)) : 150;
+    let jump = this.accuracy ? Math.max(110, Math.min(220, this.accuracy.px * 1.4)) : 150;
+    // Fingers closing toward a pinch: you are aiming, so small eye jitter must not move the pointer.
+    if (this.aiming) jump *= 1.5;
     if (px(g, this.anchor) > jump) {
       this.anchor = { x: g.x, y: g.y };
       this.fixation = [g];
@@ -1072,6 +1238,9 @@ class GazeCursor {
   //   quick pinch thumb + middle  → right click
   //   quick pinch thumb + ring    → previous app (⌘Tab)            [More gestures]
   //   quick pinch thumb + pinky   → Spotlight (⌘Space)             [More gestures]
+  //   hold ring pinch (0.55 s)     → macOS dictation; hold pinky → Desk dictation (Live)
+  //   (every finger's tap / hold action can be changed: Options → actions, see FINGER_ACTIONS)
+  // Fingers mode: the lead hand points (open hand = air trackpad), either hand pinches.
   //   hold / move index pinch     → scroll: grab the page, or a joystick (Scroll style)
   //   hold / move middle pinch    → drag: press, move the hand, release to drop
   //   open hand, fast swipe       → ← → back / forward, ↑ Mission Control, ↓ app windows [More gestures]
@@ -1085,12 +1254,18 @@ class GazeCursor {
     if (g.state === "idle") {
       if (hands.pinch && hands.palm) {
         this.fling = null;
+        // Aim where the pointer was when the fingers started closing: the closing hand and the
+        // eyes (which glance at the hand) both drag the pointer off the target in those 100–300 ms.
+        const aimAt = hands.openAt && now - hands.openAt < 700 ? hands.openAt : now - 150;
+        const aim = this.anchorAt(aimAt);
+        this.anchor = { ...aim };
+        this.wantMove = true;
         this.gesture = {
-          anchor: { ...this.anchor },
+          anchor: { ...aim },
           at: now,
           finger: hands.pinch,
           nudged: now - this.nudgedAt < 2000,
-          palm0: hands.palm,
+          palm0: hands.point || hands.palm,
           state: "down",
           t0: now,
         };
@@ -1098,16 +1273,40 @@ class GazeCursor {
       return;
     }
     if (!hands.pinch) {
-      if (g.state === "down" && now - g.t0 < GazeCursor.TAP_MS) this.tap(g);
-      if (g.state === "scroll" && this.options.scroll === "grab" && g.vel) this.fling = { ...g.vel, at: now };
+      const held = now - g.t0;
+      let result = "none";
+      if (g.state === "down" && held > GazeCursor.CANCEL_MS) {
+        // Held still for a long time: changed your mind. Nothing happens.
+        result = "cancel";
+      } else if (g.state === "down") {
+        result = "tap";
+        this.tap(g);
+      } else if (g.state === "scroll" && this.options.scroll === "grab" && g.vel) {
+        this.fling = { ...g.vel, at: now };
+      }
+      if (result === "none") result = g.state;
+      console.log(`pinch ${g.finger} ${result} ${Math.round(held)}ms min=${(this.hands && this.hands.minRatio || 0).toFixed(2)} handfps=${this.hands ? Math.round(1000 / this.hands.frameMs) : 0}`);
       this.endGesture(now);
       return;
     }
-    const palm = hands.palm || g.palm0;
+    const palm = hands.point || hands.palm || g.palm0;
     const dx = palm.x - g.palm0.x;
     const dy = palm.y - g.palm0.y;
+    // Ring / pinky held still: start dictation at once, while the fingers are still together.
+    // Ring = macOS dictation, pinky = Desk's own (Live transcript). Tapped quickly they stay
+    // ⌘Tab / Spotlight. Pinch and hold again to stop.
+    const holdAction = this.fingerAction(g.finger, "hold");
+    if (holdAction && g.state === "down" && now - g.t0 > GazeCursor.HOLD_MS && Math.hypot(dx, dy) <= GazeCursor.TAP_MOVE) {
+      g.state = "held";
+      this.act(holdAction, g);
+      return;
+    }
+    if (g.state === "held") return;
     const holdable = g.finger === "index" || g.finger === "middle";
-    if (holdable && g.state === "down" && (now - g.t0 >= GazeCursor.TAP_MS || Math.hypot(dx, dy) > 0.04)) {
+    // Only moving the pinched hand starts a scroll / drag. A pinch held still is a click however
+    // long it takes to let go (time-based scrolling ate every slow click).
+    const scrollOn = this.options.scroll !== "off";
+    if (holdable && scrollOn && g.state === "down" && Math.hypot(dx, dy) > GazeCursor.TAP_MOVE) {
       if (g.finger === "index") {
         g.state = "scroll";
         g.palm0 = palm; // joystick centre = where the hand is once scrolling starts
@@ -1141,14 +1340,25 @@ class GazeCursor {
     }
   }
 
+  fingerAction(finger, kind) {
+    const own = (this.options.actions || {})[finger] || {};
+    const base = FINGER_ACTIONS[finger] || {};
+    return own[kind] != null ? own[kind] : base[kind] || "";
+  }
+
   tap(g) {
-    if (g.finger === "ring") return this.key("switcher", "Previous app");
-    if (g.finger === "pinky") return this.key("spotlight", "Spotlight");
-    const right = g.finger === "middle";
-    const at = { ...g.anchor };
-    return this.click(right ? "right" : "left", at).then((result) => {
-      if (!right) this.learnPinch(at, g.nudged, result);
-    });
+    return this.act(this.fingerAction(g.finger, "tap"), g);
+  }
+
+  act(name, g) {
+    if (!name || name === "none") return null;
+    if (name === "left" || name === "right") {
+      const at = { ...g.anchor };
+      return this.click(name, at).then((result) => {
+        if (name === "left") this.learnPinch(at, g.nudged, result);
+      });
+    }
+    return this.key(name, ACTION_LABELS[name] || name);
   }
 
   // Grab scroll: the page moves with the hand, like dragging it with a finger on a touchscreen.
@@ -1176,6 +1386,7 @@ class GazeCursor {
   flushScroll(g) {
     const sy = Math.trunc(g.carryY || 0);
     const sx = Math.trunc(g.carryX || 0);
+    if (sy || sx) g.scrolled = true;
     if ((sy || sx) && this.bridge().scroll) {
       this.bridge().scroll(sy, sx);
       g.carryY = (g.carryY || 0) - sy;
@@ -1263,11 +1474,16 @@ class GazeCursor {
     if (!hands.present) this.handSince = 0;
     else if (!this.handSince) this.handSince = now;
     const settled = this.handSince && now - this.handSince > 250;
-    if (!this.options.hands || !hands.palm || !settled || this.gesture.state !== "idle" || hands.ratio < HandTips.ON * 1.3) {
+    // The pointing hand moves the pointer; it stops as its own fingers close into a pinch. With two
+    // hands up, the other hand pinching freezes it too (gesture not idle), so the click lands put.
+    const finger = this.options.aim === "finger";
+    const point = finger ? hands.pointTip || hands.tip : hands.point || hands.palm;
+    const open = hands.point ? hands.pointOpen : hands.ratio;
+    if (!this.options.hands || !point || !settled || this.gesture.state !== "idle" || open < HandTips.ON * 1.3) {
       this.lastPalm = null;
       return false;
     }
-    const palm = { x: this.palmX.filter(hands.palm.x, now), y: this.palmY.filter(hands.palm.y, now) };
+    const palm = { x: this.palmX.filter(point.x, now), y: this.palmY.filter(point.y, now) };
     const last = this.lastPalm;
     this.lastPalm = palm;
     if (!last) return false;
@@ -1275,7 +1491,7 @@ class GazeCursor {
     const dy = palm.y - last.y;
     const speed = Math.hypot(dx, dy);
     if (speed < 0.0012) return false;
-    const gain = 1.8 + speed * 140;
+    const gain = (this.options.pointer === "hand" ? 2.6 : 1.8) + speed * 140;
     const clamp = (v) => Math.min(1, Math.max(0, v));
     this.anchor = { x: clamp(this.anchor.x + dx * gain), y: clamp(this.anchor.y + dy * gain * 1.4) };
     this.handUntil = now + 1200;
@@ -1327,6 +1543,13 @@ class GazeCursor {
   ring(p) {
     this.dot.classList.toggle("dwell", p != null);
     if (p != null) this.dot.style.setProperty("--p", p.toFixed(3));
+  }
+
+  // The ring fills as the fingers close, so you can see how close you are to a click.
+  pinchRing(p) {
+    const on = p != null && p > 0.05;
+    this.dot.classList.toggle("pinching", on);
+    if (on) this.dot.style.setProperty("--p", p.toFixed(3));
   }
 
   setDot(state) {
@@ -1411,6 +1634,7 @@ class GazeCursor {
     bits.push(this.model.ready() ? `${this.model.n} samples` : "not trained · ⌃⌥T");
     if (this.accuracy) bits.push(`±${this.accuracy.px} px`);
     if (this.clicksLearned) bits.push(`+${this.clicksLearned} clicks`);
+    if (this.light && this.light.gain >= 1.12) bits.push(`low light ×${this.light.gain.toFixed(1)}`);
     if (this.paused) bits.push("paused");
     return bits.join("  ·  ");
   }
@@ -1423,16 +1647,24 @@ class GazeCursor {
         this.flashUntil = 0;
         this.toast.classList.remove("show");
       }
-      if (!this.engine || this.video.readyState < 2 || this.busy) return;
+      const faceOn = Boolean(this.engine) && !this.fingersOnly();
+      if (this.video.readyState < 2 || this.busy || (!faceOn && !this.hands)) return;
       this.busy = true;
       try {
         const t0 = performance.now();
-        const point = await this.engine.sample();
+        // One enhanced frame shared by both models (the video itself when the room is bright).
+        const input = this.light && this.video.currentTime !== this.lastInputTime ? this.light.image(t0) : null;
+        if (input) {
+          this.lastInputTime = this.video.currentTime;
+          if (this.engine) this.engine.input = input;
+          if (this.hands) this.hands.input = input;
+        }
+        const point = faceOn ? await this.engine.sample() : null;
         const t1 = performance.now();
         const hands = this.hands ? this.hands.sample() : null;
         const ms = Math.round(performance.now() - t0);
         const now = performance.now();
-        if (point) {
+        if (point || (!faceOn && hands)) {
           this.perf.frames += 1;
           this.perf.face += t1 - t0;
           this.perf.hand += hands && this.hands ? this.hands.ms : 0;
@@ -1449,8 +1681,20 @@ class GazeCursor {
             const g = this.gesture.state;
             const armed = this.options.hands && hands.present && hands.ratio < HandTips.ARM;
             this.setDot(g === "drag" ? "drag" : g === "scroll" ? "scroll" : g === "down" ? "pressed" : armed ? "armed" : "");
+            this.aiming = armed && g === "idle" && (hands.close || 0) >= 0.4;
+            this.pinchRing(this.aiming && !this.options.dwell ? hands.close || 0 : null);
             if (this.handNudge(hands, now)) this.wantMove = true;
           }
+        }
+        if (!faceOn) {
+          // Fingers only: no gaze, no winks, no dwell. The pointer is wherever the hand put it.
+          if (hands) {
+            this.diag.frames += 1;
+            this.dot.style.opacity = this.paused ? "0.3" : "";
+            this.hud.textContent = `Fingers  ·  ${this.handPresent ? "hand" : "no hand"}  ·  ${Math.round(this.fps)} fps`;
+            this.emit({ face: false, fingers: true, fps: Math.round(this.fps), ms, x: this.anchor.x, y: this.anchor.y });
+          }
+          return;
         }
         if (!point) {
           this.diag.nulls += 1;
@@ -1460,6 +1704,10 @@ class GazeCursor {
         if (point.face) this.diag.faces += 1;
         if (this.trainer.active()) {
           this.trainer.push(point);
+          if (this.ghostForced && point.face && point.features) {
+            const g = this.mapGaze(point);
+            this.drawGhost({ x: this.euroX.filter(g.x, now), y: this.euroY.filter(g.y, now) });
+          }
           return;
         }
         document.body.classList.toggle("noface", !point.face);
@@ -1485,9 +1733,11 @@ class GazeCursor {
         const mapped = this.mapGaze(point);
         this.smoothX = this.euroX.filter(mapped.x, now);
         this.smoothY = this.euroY.filter(mapped.y, now);
+        this.drawGhost({ x: this.smoothX, y: this.smoothY });
         const holding = this.gesture.state !== "idle";
         // Hand just steered the pointer: gaze waits so it doesn't yank it back.
-        const moved = !holding && now > this.handUntil && this.stabilize(now);
+        const eyesMove = this.options.pointer !== "hand";
+        const moved = eyesMove && !holding && now > this.handUntil && this.stabilize(now);
         if (moved && this.model.ready()) this.wantMove = true;
         this.dwell(now);
         this.dot.style.opacity = this.paused ? "0.3" : "";
@@ -1497,6 +1747,7 @@ class GazeCursor {
         this.hud.textContent = String(error && error.message ? error.message : error);
         console.error(`tick ${this.hud.textContent}`);
       } finally {
+        this.rememberAnchor(performance.now());
         this.busy = false;
       }
     };
@@ -1504,7 +1755,13 @@ class GazeCursor {
   }
 }
 
-GazeCursor.TAP_MS = 450;
+GazeCursor.TAP_MS = 500;
+GazeCursor.TAP_MOVE = 0.06; // hand travel (frame widths) that turns a pinch into a scroll / drag
+GazeCursor.HOLD_MS = 550; // ring / pinky pinch held this long = dictation instead of ⌘Tab / Spotlight
+GazeCursor.CANCEL_MS = 2500; // a still pinch held longer than this does nothing
+GazeCursor.GRAB_GAIN = 2600; // grab scroll: scroll pixels per frame width of hand travel (before acceleration)
+GazeCursor.SWIPE = 0.17; // open-hand travel (frame widths) within ~0.3 s that counts as a swipe
+GazeCursor.BIAS_FADE_MS = 180000; // the click-driven drift correction fades over ~3 min
 GazeCursor.DWELL_DELAY = 300;
 GazeCursor.DWELL_MS = 700;
 

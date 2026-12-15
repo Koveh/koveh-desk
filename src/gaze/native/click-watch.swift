@@ -1,6 +1,7 @@
 // Gaze helper (one process, compiled once into userData/bin):
 //  stdout "d x y"            on every real mouse down (training labels: you look where you click)
-//  stdin  "q x y r"  ->      "a cx cy role" of the nearest clickable UI element within r points, or "a -"
+//  stdin  "q x y r id" ->    "a cx cy role id" of the nearest clickable UI element within r points, or "a - id".
+//                            The point itself when it is already on a control (a text field keeps the caret spot).
 // Coordinates are top-left global screen points. Exits when stdin closes (parent quit).
 import AppKit
 
@@ -53,8 +54,9 @@ func target(_ x: Float, _ y: Float) -> (CGRect, String)? {
 }
 
 func nearest(_ x: Double, _ y: Double, _ r: Double) -> String {
+  if let (_, role) = target(Float(x), Float(y)) { return "a \(Int(x)) \(Int(y)) \(role)" }
   var best: (d: Double, f: CGRect, role: String)?
-  for ring in [0.0, r / 2, r] {
+  for ring in [r / 2, r] {
     let steps = ring == 0 ? 1 : 8
     for i in 0..<steps {
       let a = Double(i) / Double(steps) * 2 * Double.pi
@@ -62,7 +64,6 @@ func nearest(_ x: Double, _ y: Double, _ r: Double) -> String {
       let d = hypot(f.midX - x, f.midY - y)
       if best == nil || d < best!.d { best = (d, f, role) }
     }
-    if best != nil && ring == 0 { break }  // pointer already on a control: keep it
   }
   guard let b = best else { return "a -" }
   return "a \(Int(b.f.midX)) \(Int(b.f.midY)) \(b.role)"
@@ -77,6 +78,7 @@ FileHandle.standardInput.readabilityHandler = { h in
     let parts = buf[..<nl].split(separator: " ").compactMap { Double($0) }
     buf = String(buf[buf.index(after: nl)...])
     if parts.count == 3 { print(nearest(parts[0], parts[1], parts[2])) }
+    if parts.count == 4 { print("\(nearest(parts[0], parts[1], parts[2])) \(Int(parts[3]))") }
   }
 }
 _ = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { _ in

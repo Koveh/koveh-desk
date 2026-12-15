@@ -9,7 +9,9 @@ const { gazeEngineById } = require("./gaze-catalog");
 // Spawning osascript per event costs ~50 ms; this costs ~1 ms per line.
 // Lines: "m x y" move, "l x y n" left click (n = click count, 2 = double click),
 // "r x y" right click, "d x y" / "g x y" / "u x y" drag down / dragged / up, "s dy dx" scroll,
-// "k code flags mod1,mod2" key press with modifiers held (for gesture shortcuts like ⌘[ or ⌃↑).
+// "k code flags mod1,mod2" key press with modifiers held (for gesture shortcuts like ⌘[ or ⌃↑),
+// "f" a press of the 🌐 / fn key (flagsChanged, key code 63): starts macOS dictation when
+// System Settings → Keyboard → "Press 🌐 key to" is "Start Dictation".
 const MOUSE_JXA = `
 ObjC.import('CoreGraphics');
 ObjC.import('Foundation');
@@ -51,6 +53,14 @@ function run() {
         key(x, flags, true);
         key(x, flags, false);
         mods.slice().reverse().forEach((m) => key(m, 0, false));
+      }
+      else if (parts[0] === 'f') {
+        [[true, 0x800000], [false, 0]].forEach(([down, flags]) => {
+          const e = $.CGEventCreateKeyboardEvent(null, 63, down);
+          $.CGEventSetType(e, 12);
+          $.CGEventSetFlags(e, flags);
+          $.CGEventPost($.kCGHIDEventTap, e);
+        });
       }
       else if (parts[0] === 's') $.CGEventPost($.kCGHIDEventTap, $.CGEventCreateScrollWheelEvent2(null, 0, 2, Math.round(x), Math.round(y || 0), 0));
     }
@@ -120,9 +130,12 @@ class ClickWatcher {
       const lines = buf.split("\n");
       buf = lines.pop();
       lines.forEach((line) => {
-        const [cmd, x, y] = line.trim().split(" ");
+        const parts = line.trim().split(" ");
+        const [cmd, x, y] = parts;
         if (cmd === "d") this.onClick({ x: Number(x), y: Number(y) });
-        if (cmd === "a" && this.pending) {
+        // The last field is the query id: a late answer to a timed-out query must not
+        // move the next click to the old spot.
+        if (cmd === "a" && this.pending && Number(parts[parts.length - 1]) === this.pendingId) {
           this.pending(x === "-" ? null : { x: Number(x), y: Number(y) });
           this.pending = null;
         }
@@ -145,7 +158,8 @@ class ClickWatcher {
         clearTimeout(timer);
         resolve(hit);
       };
-      this.proc.stdin.write(`q ${x} ${y} ${r}\n`);
+      this.pendingId = (this.pendingId || 0) + 1;
+      this.proc.stdin.write(`q ${x} ${y} ${r} ${this.pendingId}\n`);
     });
   }
 
@@ -197,8 +211,13 @@ const DEFAULT_OPTIONS = {
   hands: true,
   learn: true,
   more: true,
+  actions: {},
+  aim: "palm",
+  lead: "right",
+  pointer: "eyes",
   preview: true,
   scroll: "grab",
+  sound: true,
   wink: true,
 };
 
@@ -518,6 +537,12 @@ class GazeOverlay {
 
   // Keyboard shortcut for a hand gesture (swipe / ring or pinky tap). Only names from KEYS.
   key(name) {
+    if (name === "dictation" && !this.paused) {
+      this.trustAccessibility();
+      this.mouse.send("f");
+      return true;
+    }
+    if (name === "live" && !this.paused) return Boolean(this.onLive && this.onLive());
     const k = KEYS[name];
     if (!k || this.paused) return false;
     this.trustAccessibility();

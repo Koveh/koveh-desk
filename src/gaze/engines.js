@@ -363,6 +363,64 @@ class OneEuro {
   }
 }
 
+// Low-light helper: measures how dark the camera picture is and, when it is dim, hands the models
+// a brightened, slightly contrast-boosted copy (GPU canvas filter, ~1 ms). Landmark models lose the
+// iris and the fingertips first in a dark frame; a lifted frame keeps them findable.
+class LowLight {
+  constructor(video) {
+    this.video = video;
+    this.canvas = document.createElement("canvas");
+    this.ctx = this.canvas.getContext("2d", { alpha: false, desynchronized: true });
+    this.probe = document.createElement("canvas");
+    this.probe.width = 32;
+    this.probe.height = 18;
+    this.pctx = this.probe.getContext("2d", { willReadFrequently: true });
+    this.gain = 1;
+    this.mean = 0.5;
+    this.measuredAt = 0;
+    this.on = true;
+  }
+
+  // Mean luminance 0…1 of a 32×18 thumbnail, every 400 ms.
+  measure(now) {
+    if (now - this.measuredAt < 400) return;
+    this.measuredAt = now;
+    this.pctx.drawImage(this.video, 0, 0, 32, 18);
+    const d = this.pctx.getImageData(0, 0, 32, 18).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    this.mean = sum / (d.length / 4) / 255;
+    // Aim for a mid-grey picture; never darken, at most ×2.6. Smoothed so it doesn't pump.
+    const want = Math.max(1, Math.min(2.6, 0.42 / Math.max(0.05, this.mean)));
+    this.gain = this.gain * 0.6 + want * 0.4;
+  }
+
+  // The image the models should read this frame.
+  image(now) {
+    try {
+      return this.lift(now);
+    } catch (error) {
+      console.warn(`lowlight off: ${error.message}`);
+      this.on = false; // never let the helper stop tracking
+      return this.video;
+    }
+  }
+
+  lift(now) {
+    const v = this.video;
+    if (!this.on || !v.videoWidth) return v;
+    this.measure(now);
+    if (this.gain < 1.12) return v;
+    if (this.canvas.width !== v.videoWidth) {
+      this.canvas.width = v.videoWidth;
+      this.canvas.height = v.videoHeight;
+    }
+    this.ctx.filter = `brightness(${this.gain.toFixed(2)}) contrast(${(1 + (this.gain - 1) * 0.12).toFixed(2)})`;
+    this.ctx.drawImage(v, 0, 0);
+    return this.canvas;
+  }
+}
+
 class MediaPipeEngine {
   constructor(video) {
     this.landmarker = null;
@@ -373,7 +431,7 @@ class MediaPipeEngine {
   sample() {
     if (this.video.currentTime === this.lastVideoTime) return null;
     this.lastVideoTime = this.video.currentTime;
-    const result = this.landmarker.detectForVideo(this.video, performance.now());
+    const result = this.landmarker.detectForVideo(this.input || this.video, performance.now());
     const face = result.faceLandmarks && result.faceLandmarks[0];
     if (!face) return { face: false };
     const w = this.video.videoWidth || 640;
@@ -426,7 +484,7 @@ class TfMeshEngine {
       this.video.width = this.video.videoWidth;
       this.video.height = this.video.videoHeight;
     }
-    const faces = await this.detector.estimateFaces(this.video, { flipHorizontal: false });
+    const faces = await this.detector.estimateFaces(this.input || this.video, { flipHorizontal: false });
     const face = faces && faces[0];
     if (!face || !face.keypoints || face.keypoints.length < 478) return { face: false };
     return GazeMath.fromMesh(
@@ -473,6 +531,7 @@ window.GazeEngines = {
   ENGINES,
   GazeMath,
   GazeModel,
+  LowLight,
   OneEuro,
   loadScript,
   loadScriptAny,

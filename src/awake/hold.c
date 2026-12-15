@@ -2,7 +2,7 @@
 
    caffeinate -d only sets PreventUserIdleDisplaySleep. On this macOS the
    display still turns off. NoDisplaySleep is the assertion that keeps the
-   backlight on, and a user-activity tickle stops the idle timer from winning.
+   backlight on, and a user-activity tickle wakes / keeps the idle timer reset.
 */
 #include <CoreFoundation/CoreFoundation.h>
 #include <IOKit/pwr_mgt/IOPMLib.h>
@@ -14,6 +14,12 @@
 static int hold(CFStringRef type, IOPMAssertionID *id) {
   IOReturn rc = IOPMAssertionCreateWithName(type, kIOPMAssertionLevelOn, CFSTR("Koveh Desk"), id);
   return rc == kIOReturnSuccess;
+}
+
+static void tickle(void) {
+  IOPMAssertionID id = 0;
+  /* Wakes a dark display and resets the user-idle timer. */
+  IOPMAssertionDeclareUserActivity(CFSTR("Koveh Desk"), kIOPMUserActiveLocal, &id);
 }
 
 int main(int argc, char **argv) {
@@ -43,15 +49,15 @@ int main(int argc, char **argv) {
   fprintf(stdout, "holding %d\n", n);
   fflush(stdout);
 
+  /* Wake immediately if the panel was already dark when Keep Awake started. */
+  if (display) tickle();
+
   /* Desk gone (crash, force quit): getppid() turns 1. Release instead of holding the Mac
      awake forever with nothing left to stop us. */
   pid_t parent = getppid();
   int left = timeout;
   for (int tick = 0;; tick++) {
-    if (display && tick % 6 == 0) {
-      IOPMAssertionID tickle = 0;
-      IOPMAssertionDeclareUserActivity(CFSTR("Koveh Desk"), kIOPMUserActiveLocal, &tickle);
-    }
+    if (display) tickle();
     sleep(5);
     if (getppid() != parent) break;
     if (timeout && (left -= 5) <= 0) break;

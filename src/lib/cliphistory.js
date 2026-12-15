@@ -386,12 +386,20 @@ class ClipHistory {
     let rows = items;
     if (kind) rows = rows.filter((i) => i.kind === kind);
     if (q) rows = rows.filter((i) => i.text.toLowerCase().includes(q) || (i.app || "").toLowerCase().includes(q));
+    const pinned = this.sorted().filter((i) => i.pinned).map((i) => this.row(i, true));
+    const unpinned = rows.filter((i) => !i.pinned);
+    const off = Math.max(0, Number(offset) || 0);
+    const lim = Math.max(1, Math.min(500, Number(limit) || 100));
+    const page = unpinned.slice(off, off + lim).map((i) => this.row(i, false));
     return {
       ...this.status(),
-      total: rows.length,
+      total: unpinned.length,
+      offset: off,
+      limit: lim,
+      hasMore: off + page.length < unpinned.length,
       locked,
-      items: rows.filter((i) => !i.pinned).slice(offset, offset + limit).map((i) => this.row(i, false)),
-      pinned: this.sorted().filter((i) => i.pinned).map((i) => this.row(i, true)),
+      items: page,
+      pinned,
     };
   }
 
