@@ -3,6 +3,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { Meters } = require("./meters");
+const { snapshot } = require("./snapshot");
 
 // System pane: apps -> processes with memory and energy. ~/.koveh-drop/sysmon.py takes the
 // snapshot (same script AI assistants run directly); Desk shows the cached one at once and
@@ -108,6 +109,7 @@ class UsageLog {
 }
 
 function run(args) {
+  if (!fs.existsSync(SCRIPT)) return args[0] === "--json" ? snapshot() : Promise.resolve(null);
   return new Promise((resolve) => {
     execFile("/usr/bin/python3", ["-I", SCRIPT, ...args], { timeout: 30000, maxBuffer: 16 * 1024 * 1024 }, (error, stdout) => {
       try {
@@ -145,6 +147,7 @@ class SystemMonitor {
   // Cached first: the pane opens instantly, the next poll brings the fresh numbers.
   async status() {
     if (!this.snap) this.snap = await run(["--cached"]);
+    if (!this.snap) await this.refresh(); // nothing cached: the first answer is a fresh one
     if (!this.snap || Date.now() / 1000 - this.snap.at > REFRESH / 1000) this.refresh();
     if (this.snap && this.snap.memory && this.snap.memory.used_gb != null) {
       this.log.note({
