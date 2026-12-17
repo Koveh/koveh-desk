@@ -1079,6 +1079,7 @@ p {
 
 .composer-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
@@ -1339,6 +1340,11 @@ p {
   overflow: hidden;
 }
 .clip-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.clip-note-ok { margin: 0; color: var(--accent, #0e639c); font-weight: 600; font-size: 12px; }
+.clip-row.clip-copied { box-shadow: inset 3px 0 0 var(--accent, #0e639c); background: color-mix(in srgb, var(--accent, #0e639c) 12%, transparent); }
+.clip-row.clip-copied .clip-text { font-weight: 600; }
+#desk-flash.on { /* ensure copy toast reads clearly */ letter-spacing: 0.01em; }
+
 
 
 /* ------------------------------------------------------------------------------------------
@@ -2016,3 +2022,43 @@ html.zen .sb-grip { display: none; }
   background: var(--titlebar-bg); color: var(--text); box-shadow: 0 0 0 1px var(--hair-strong), 0 6px 20px rgb(0 0 0 / 0.18);
   font-size: 12px; font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; transition: opacity 160ms, transform 160ms; }
 #desk-flash.on { opacity: 1; transform: translateX(-50%); }
+
+/* TV (tv.js) */
+.tv-error {
+  color: var(--danger, #e5484d);
+}
+
+.tv-select {
+  max-width: 260px;
+}
+
+.tv-steps {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+/* VPN (vpn.js) */
+.vpn-group {
+  padding-top: 8px;
+  border-top: 1px solid var(--hair, rgb(127 127 127 / 0.2));
+}
+
+.vpn-active .row-title {
+  font-weight: 600;
+}
+
+.tv-log pre {
+  max-height: 220px;
+  overflow: auto;
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg-field);
+  font-size: 11px;
+  white-space: pre-wrap;
+}
+
+/* Pictures in clipboard history and chat */
+.clip-thumb { display: block; max-width: 240px; max-height: 140px; margin: 0 0 6px; border-radius: 6px; object-fit: contain; }
+.msg-image { max-width: 60%; max-height: 280px; margin-bottom: 6px; border-radius: 10px; object-fit: contain; }
+.composer-bar .chip { white-space: nowrap; }

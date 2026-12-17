@@ -12,6 +12,7 @@ const HELPERS = {
   "clip-auth": { src: "clips/auth.swift", cc: "swiftc", flags: ["-O"] },
   recorder: { src: "record/recorder.swift", cc: "swiftc", flags: ["-O"] },
   "click-watch": { src: "gaze/native/click-watch.swift", cc: "swiftc", flags: ["-O"] },
+  "calendar-helper": { src: "calendar/helper.swift", cc: "swiftc", flags: ["-O"] },
   "screen-helper": { src: "screen/helper.swift", cc: "swiftc", flags: ["-O"] },
 };
 

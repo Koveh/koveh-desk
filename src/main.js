@@ -17,6 +17,7 @@ const { LiveSession } = require("./lib/live");
 const { Layout } = require("./lib/layout");
 const { ClipboardHistory } = require("./lib/clips");
 const { KeyStore } = require("./lib/keys");
+const speechSetup = require("./lib/speech-setup");
 const { ChatSession } = require("./lib/chat");
 const { SoundTrigger } = require("./lib/trigger");
 const { DockAnimator } = require("./lib/dock");
@@ -33,10 +34,21 @@ const workspace = require("./lib/workspace");
 const { WorkTools } = require("./lib/worktools");
 const { ScreenTranslator } = require("./lib/screentr");
 const { Prompts } = require("./lib/prompts");
+const { TvMirror } = require("./lib/tv");
+const { TvBar } = require("./lib/tv-bar");
+const syspanes = require("./lib/syspanes");
+const { Permissions } = require("./lib/perms");
+const selfsign = require("./lib/selfsign");
+const { VpnManager } = require("./lib/vpn");
 
 const awake = new AwakeManager();
 const speaker = new Speaker();
 const gaze = new GazeOverlay();
+gaze.onLive = () => {
+  if (!live) return false;
+  live.toggle(); // pinky pinch held: Desk's own dictation (Live transcript)
+  return true;
+};
 const drop = new DropManager();
 const gdrive = new GoogleDrive(drop);
 let mainWindow = null;
@@ -57,9 +69,17 @@ let work = null;
 let screenTr = null;
 let prompts = null;
 let stWindow = null;
+let tv = null;
+let tvBar = null;
+let vpn = null;
 const sysmon = new SystemMonitor();
 const fathom = new FathomMeetings();
-const calendar = new CalendarFeed();
+const calendar = new CalendarFeed(app.getPath("userData"));
+const perms = new Permissions({
+  calendar,
+  // ⌃Space's key tap is refused at start without Accessibility and does not retry on its own.
+  onGranted: (id) => { if (id === "accessibility" && layout) layout.start(); },
+});
 const disk = new DiskAnalyzer();
 const GAZE_KEYS = ["Control+Alt+G", "Control+Alt+T", "Control+Alt+C", "Control+Alt+R", "Escape"];
 const CAPTURE_KEYS = {
@@ -84,7 +104,11 @@ function showTranslation(result) {
   if (stWindow && !stWindow.isDestroyed()) stWindow.close();
   const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   let bounds = display.bounds;
-  if (result.mode !== "screen") {
+  const full = result.mode === "screen" && !result.error;
+  if (result.error) {
+    const area = display.workArea;
+    bounds = { x: Math.round(area.x + (area.width - 460) / 2), y: area.y + 60, width: 460, height: 150 };
+  } else if (!full) {
     const area = display.workArea;
     const scale = display.scaleFactor || 2;
     let w = result.width / scale;
@@ -97,17 +121,17 @@ function showTranslation(result) {
   stWindow = new BrowserWindow({
     ...bounds,
     frame: false,
-    resizable: result.mode !== "screen",
+    resizable: !full,
     movable: true,
     alwaysOnTop: true,
     skipTaskbar: true,
-    hasShadow: result.mode !== "screen",
-    roundedCorners: result.mode !== "screen",
+    hasShadow: !full,
+    roundedCorners: !full,
     enableLargerThanScreen: true,
     backgroundColor: "#000000",
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
-  if (result.mode === "screen") stWindow.setAlwaysOnTop(true, "screen-saver");
+  if (full) stWindow.setAlwaysOnTop(true, "screen-saver");
   stWindow.loadFile(path.join(outRoot(), "screentr.html"));
   stWindow.on("closed", () => { stWindow = null; });
 }
@@ -268,7 +292,64 @@ async function readClipboard() {
   return speaker.speak({ voice: voice.id, text, rate: prefs.ttsRate });
 }
 
+// TV mirroring: its own menu bar button (src/lib/tv-bar.js) and the TV page (static-ui/tv.js).
+function sendToPage(channel, data) {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, data);
+}
+
+function startVpn() {
+  vpn = new VpnManager();
+  vpn.on("change", (status) => sendToPage("vpn:event", status));
+}
+
+function startTv() {
+  tv = new TvMirror(settings);
+  tv.on("change", (status) => sendToPage("tv:event", status));
+  tvBar = new TvBar(tv, {
+    openPage: () => {
+      showMain();
+      setTimeout(() => sendToPage("desk:go", "tv"), 300);
+    },
+    networkSettings: () => syspanes.open("localNetwork"),
+    askHelp: () => {
+      showMain();
+      setTimeout(() => sendToPage("tv:help", tv.status()), 300);
+    },
+  });
+  tvBar.start();
+  setTimeout(() => tv.scan(), 4000);
+}
+
 function registerIpc() {
+  ipcMain.handle("tv:status", () => (tv ? tv.status() : null));
+  ipcMain.handle("tv:scan", () => (tv ? tv.scan() : null));
+  ipcMain.handle("tv:start", (_event, options) => (tv ? tv.start(options || {}) : null));
+  ipcMain.handle("tv:stop", () => (tv ? tv.stop() : null));
+  ipcMain.handle("tv:set", (_event, patch) => (tv ? tv.setPrefs(patch || {}) : null));
+  ipcMain.handle("tv:network-settings", () => syspanes.open("localNetwork"));
+  // One door to System Settings for every page: the link is checked, the steps come along.
+  ipcMain.handle("sys:pane", async (_event, id) => {
+    const r = await syspanes.open(id);
+    return { ...syspanes.info(id), landed: r.landed };
+  });
+  ipcMain.handle("sys:pane-info", (_event, id) => syspanes.info(id));
+  ipcMain.handle("desk:relaunch", () => {
+    app.relaunch({ args: process.argv.slice(1).filter((a) => a !== "--background") });
+    app.exit(0);
+  });
+  ipcMain.handle("desk:signature", () => selfsign.status(appBundlePath()));
+  ipcMain.handle("desk:fix-signature", () => selfsign.fix(appBundlePath()));
+  ipcMain.handle("vpn:status", (_event, fresh) => vpn.status(Boolean(fresh)));
+  ipcMain.handle("vpn:system", (_event, name, on) => vpn.toggleSystem(name, Boolean(on)));
+  ipcMain.handle("vpn:import", (_event, text) => vpn.importText(String(text || "")));
+  ipcMain.handle("vpn:refresh", (_event, id) => vpn.refreshSubscription(id));
+  ipcMain.handle("vpn:remove", (_event, id) => vpn.remove(id));
+  ipcMain.handle("vpn:ping", () => vpn.pingAll());
+  ipcMain.handle("vpn:connect", (_event, id, opts) => vpn.connect(id, opts || {}));
+  ipcMain.handle("vpn:disconnect", () => vpn.disconnect());
+  ipcMain.handle("vpn:set", (_event, patch) => vpn.setPrefs(patch || {}));
+  ipcMain.handle("vpn:ip", () => vpn.checkIp());
+  ipcMain.handle("vpn:install-core", () => vpn.installCore());
   ipcMain.handle("awake:start", (_event, options) => {
     const status = awake.start(options || {});
     settings.merge({ awakeOn: Boolean(status.running) });
@@ -563,10 +644,7 @@ function registerIpc() {
   ipcMain.handle("layout:flip", (_event, text) => (layout ? layout.flip(text) : ""));
   ipcMain.handle("layout:fix", () => (layout ? layout.fixSelection() : { ok: false }));
   ipcMain.handle("layout:switch", () => (layout ? layout.switchNow() : { ok: false }));
-  ipcMain.handle("layout:access", () => {
-    gaze.openAccessibility();
-    return true;
-  });
+  ipcMain.handle("layout:access", () => perms.ask("accessibility").then(() => true));
   ipcMain.handle("live:toggle", () => live.toggle());
   ipcMain.handle("live:command", (_event, cmd, arg) => live.command(cmd, arg));
   ipcMain.handle("capture:status", () => ({ ...capture.status(), keys: captureKeys(), keyErrors: captureKeyErrors }));
@@ -576,9 +654,7 @@ function registerIpc() {
   ipcMain.handle("capture:copy", (_event, name) => capture.copyTranscript(name));
   ipcMain.handle("capture:retranscribe", (_event, name) => capture.retranscribe(name));
   ipcMain.handle("capture:reveal", (_event, dir) => shell.openPath(dir));
-  ipcMain.handle("capture:open-settings", (_event, pane) =>
-    shell.openExternal(`x-apple.systempreferences:com.apple.preference.security?Privacy_${pane === "mic" ? "Microphone" : "ScreenCapture"}`)
-  );
+  ipcMain.handle("capture:open-settings", (_event, pane) => syspanes.open(pane === "mic" ? "microphone" : "screen"));
   ipcMain.handle("capture:login-item", (_event, on) => {
     capture.setLoginItem(Boolean(on), appBundlePath());
     return capture.status().loginItem;
@@ -607,10 +683,14 @@ function registerIpc() {
     applyWindowStyle();
     return next;
   });
-  ipcMain.handle("perms:status", () => permStatus());
+  ipcMain.handle("perms:status", () => perms.status());
   ipcMain.handle("perms:ask", async (_event, id) => {
-    await askPerm(id);
-    return permStatus();
+    await perms.ask(String(id));
+    return perms.status();
+  });
+  ipcMain.handle("perms:again", async (_event, id) => {
+    await perms.again(String(id));
+    return perms.status();
   });
 
   ipcMain.handle("speech:status", () => ({
@@ -670,10 +750,23 @@ function registerIpc() {
   });
   ipcMain.handle("gaze:options", (_event, patch) => {
     const clean = {};
-    for (const key of ["dwell", "ghost", "hands", "learn", "more", "preview", "wink"]) {
+    for (const key of ["dwell", "ghost", "hands", "learn", "more", "preview", "sound", "wink"]) {
       if (patch && patch[key] != null) clean[key] = Boolean(patch[key]);
     }
-    if (patch && (patch.scroll === "grab" || patch.scroll === "joystick")) clean.scroll = patch.scroll;
+    if (patch && ["grab", "joystick", "off"].includes(patch.scroll)) clean.scroll = patch.scroll;
+    if (patch && ["eyes", "hand", "both"].includes(patch.pointer)) clean.pointer = patch.pointer === "hand" ? "hand" : "eyes";
+    if (patch && ["left", "right"].includes(patch.lead)) clean.lead = patch.lead;
+    if (patch && ["palm", "finger"].includes(patch.aim)) clean.aim = patch.aim;
+    if (patch && patch.actions && typeof patch.actions === "object") {
+      const ok = ["", "none", "left", "right", "switcher", "spotlight", "dictation", "live", "back", "forward", "mission", "windows"];
+      clean.actions = {};
+      for (const finger of ["index", "middle", "ring", "pinky"]) {
+        const row = patch.actions[finger];
+        if (!row || typeof row !== "object") continue;
+        clean.actions[finger] = {};
+        for (const kind of ["tap", "hold"]) if (ok.includes(row[kind])) clean.actions[finger][kind] = row[kind];
+      }
+    }
     settings.merge({ gazeOptions: { ...(settings.load().gazeOptions || {}), ...clean } });
     return gaze.setOptions(clean);
   });
@@ -686,7 +779,7 @@ function registerIpc() {
     gaze.saveSamples(rows);
     if (settings.load().gazeShare) uploadGaze(rows);
   });
-  ipcMain.handle("models:pull", (_event, id) => pullModel(id));
+  ipcMain.handle("models:pull", (_event, id) => speechSetup.pull(String(id)));
   ipcMain.on("gaze:scroll", (_event, dy, dx) => gaze.scroll(dy, dx));
   ipcMain.handle("gaze:drag", (_event, phase, point) => gaze.drag(String(phase), point || {}));
   ipcMain.on("gaze:frame", (_event, payload) => {
@@ -709,6 +802,23 @@ app.whenReady().then(() => {
   awake.userData = app.getPath("userData");
   awake.src = path.join(__dirname, "awake", "hold.c");
   if (settings.load().awakeOn) toggleAwake();
+  // Keep Awake is sticky: if the helper dies, start it again while prefs still say on.
+  setInterval(() => {
+    try {
+      if (!settings || !settings.load().awakeOn) return;
+      if (awake.status().running) return;
+      const prefs = settings.load();
+      awake.start({
+        display: prefs.keepDisplay !== false,
+        idle: prefs.keepIdle !== false,
+        disk: prefs.keepDisk !== false,
+        system: prefs.keepSystem !== false,
+        timeoutSec: (prefs.defaultTimeoutMin || 0) * 60,
+      });
+    } catch (_error) {
+      /* ignore */
+    }
+  }, 15000);
   session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {
     callback(permission === "media" || permission === "camera" || permission === "microphone");
   });
@@ -725,6 +835,7 @@ app.whenReady().then(() => {
     srcRoot: __dirname,
   });
   capture.liveText = (rec) => live.finalText(rec);
+  try { speechSetup.placeScripts(); } catch (_error) { /* the Record page says what is missing */ }
   setTimeout(() => capture.recover(), 5000); // after startup, so the window comes up first
   clips = new ClipboardHistory({ userData: app.getPath("userData"), srcRoot: __dirname });
   clips.start();
@@ -823,6 +934,8 @@ app.whenReady().then(() => {
     recordMeeting: () => capture.toggleRecording(),
   });
   bar.start();
+  startTv();
+  startVpn();
   applyDeskTitle();
   const gazeKeys = {
     "Control+Alt+G": () => gaze.togglePause(),
@@ -918,28 +1031,6 @@ function uploadGaze(rows) {
   req.end(body);
 }
 
-function pullModel(id) {
-  const repos = {
-    parakeet: "mlx-community/parakeet-tdt-0.6b-v3",
-    whisper: "mlx-community/whisper-medium-mlx",
-  };
-  const py = require("path").join(require("os").homedir(), ".koveh-drop", "asr", "bin", "python");
-  const script = id === "gigaam"
-    ? "import gigaam; gigaam.load_model('v2_rnnt', fp16_encoder=False, device='cpu')"
-    : repos[id]
-      ? `from huggingface_hub import snapshot_download; snapshot_download(${JSON.stringify(repos[id])})`
-      : "";
-  return new Promise((resolve) => {
-    if (!script || !require("fs").existsSync(py)) {
-      resolve({ ok: false, error: "Speech runtime is not installed." });
-      return;
-    }
-    require("child_process").execFile(py, ["-c", script], { timeout: 30 * 60 * 1000 }, (error) => {
-      resolve({ ok: !error, error: error ? String(error.message).split("\n").pop() : "" });
-    });
-  });
-}
-
 // "windows": hide the traffic lights; the page draws a VS Code (Windows) title bar instead.
 function applyWindowStyle() {
   if (!mainWindow || mainWindow.isDestroyed() || !mainWindow.setWindowButtonVisibility) return;
@@ -958,63 +1049,19 @@ function applyDeskTitle() {
   if (bar && bar.tray) bar.tray.setToolTip(title);
 }
 
-const PERMS = [
-  { id: "microphone", title: "Microphone", hint: "Your voice in recordings" },
-  { id: "screen", title: "Screen recording", hint: "Screenshots and the Mac's audio" },
-  { id: "camera", title: "Camera", hint: "Gaze" },
-  { id: "accessibility", title: "Accessibility", hint: "Clicks, and sounds that start a recording" },
-  { id: "calendar", title: "Calendar", hint: "This Mac's calendars. A Google account is added in System Settings" },
-  { id: "speech", title: "Spoken content", hint: "Voices for read aloud" },
-];
-
-function permGranted(id) {
-  if (id === "microphone") return systemPreferences.getMediaAccessStatus("microphone") === "granted";
-  if (id === "screen") return systemPreferences.getMediaAccessStatus("screen") === "granted";
-  if (id === "camera") return systemPreferences.getMediaAccessStatus("camera") === "granted";
-  if (id === "accessibility") return systemPreferences.isTrustedAccessibilityClient(false);
-  return false;
-}
-
-function permStatus() {
-  return PERMS.map((item) => ({ ...item, granted: permGranted(item.id) }));
-}
-
-async function askPerm(id) {
-  if (id === "microphone" || id === "camera") {
-    try {
-      await systemPreferences.askForMediaAccess(id);
-    } catch (_error) {
-      // the pane below is the fallback
-    }
-  } else if (id === "screen") {
-    await shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture");
-  } else if (id === "accessibility") {
-    gaze.openAccessibility();
-  } else if (id === "calendar") {
-    calendar.connectGoogle();
-  } else if (id === "speech") {
-    await shell.openExternal("x-apple.systempreferences:com.apple.Accessibility-Settings.extension?SpokenContent").catch(() =>
-      shell.openExternal("x-apple.systempreferences:com.apple.preference.universalaccess?SpeakableItems")
-    );
-  }
-  if (id === "microphone" && systemPreferences.getMediaAccessStatus("microphone") !== "granted") {
-    await shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone");
-  }
-  if (id === "camera" && systemPreferences.getMediaAccessStatus("camera") !== "granted") {
-    await shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_Camera");
-  }
-}
-
 app.on("before-quit", stopTools);
 // Child processes would outlive Desk otherwise; the mic listener above all.
 const stopChildren = () => {
   if (bar) bar.stop();
+  if (vpn) vpn.kill();
   if (trigger) trigger.stop();
   if (dock && dock.win && !dock.win.isDestroyed()) dock.win.destroy();
   if (clips) clips.stop();
   if (layout) layout.stop();
   if (clip) clip.stop();
   if (live) live.close();
+  if (tvBar) tvBar.stop();
+  if (tv) tv.kill();
 };
 app.on("will-quit", stopChildren);
 process.on("exit", stopChildren);

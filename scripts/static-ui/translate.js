@@ -33,6 +33,8 @@
     leave() {}
 
     async refresh() {
+      const perms = this.api.permsStatus ? await this.api.permsStatus() : [];
+      this.screen = perms.find((p) => p.id === "screen") || null;
       this.st = await this.api.stStatus();
       this.draw();
     }
@@ -86,6 +88,18 @@
           unknown: "Preparing the translator (the first time takes about a minute)…",
           unavailable: "Apple Translation is not available here. Use AI.",
         }[s.apple] || "Checking…";
+        const p = this.screen;
+        if (p && !p.granted) {
+          const restart = p.state === "restart";
+          blocks.push(h("div", {}, [h("div", { class: "group" }, [
+            this.row(p.title, restart ? `${p.steps} Then restart Desk.` : "Needed to read the text on your screen.",
+              h("button", { class: "btn btn-sm btn-primary", type: "button", onClick: async () => {
+                if (restart) return this.api.deskRelaunch();
+                await this.api.permsAsk("screen");
+                await this.refresh();
+              } }, [restart ? "Restart Desk" : "Allow"])),
+          ])]));
+        }
         blocks.push(
           h("div", { class: "row tr-actions" }, [
             h("button", { class: "btn btn-primary", type: "button", disabled: s.busy || null, onClick: () => this.run("area") }, ["Translate an area"]),
@@ -111,9 +125,9 @@
               this.row("Apple Translation", appleText, s.apple === "supported"
                 ? h("button", { class: "btn btn-sm", type: "button", onClick: () => this.api.stOpenLangs() }, ["Download languages"])
                 : null),
-              !s.ai ? this.row("AI", "No AI key yet. Add one in Settings to translate without downloads.", null) : null,
+              !s.ai ? this.row("AI", "Sign in to Claude Code or add an AI key in Settings to translate without downloads.", null) : null,
             ]),
-            h("p", { class: "group-foot" }, ["Text is read with Apple Vision on this Mac. Desk needs Screen Recording permission (System Settings › Privacy & Security)."]),
+            h("p", { class: "group-foot" }, ["Text is read with Apple Vision on this Mac."]),
           ]),
         );
         if (s.last) {

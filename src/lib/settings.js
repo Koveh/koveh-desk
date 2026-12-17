@@ -15,7 +15,7 @@ const DEFAULTS = {
   ttsModel: "neural",
   ttsVoice: "",
   ttsRate: 0.5,
-  gazeEngine: "tfmesh",
+  gazeEngine: "mediapipe", // TF.js froze ~20 s compiling shaders on its first run on a new Mac
   gazeCursor: true,
   gazeOptions: { dwell: false, ghost: false, hands: true, learn: true, more: true, preview: true, scroll: "grab", wink: true },
   uiSounds: true,
@@ -41,6 +41,7 @@ const DEFAULTS = {
   windowStyle: "mac",
   uiZoom: 1, // interface size, ⌘+ / ⌘− / ⌘0
   sidebarWidth: 240,
+  sidebarShown: [], // side bar starts empty; Settings stays, the rest is chosen there
   stEnabled: false, // screen translator: off until turned on
   stEngine: "auto", // "auto" | "apple" | "ai"
   stTarget: "en",

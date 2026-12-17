@@ -1,6 +1,7 @@
 const { execFile, execFileSync, spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const keystroke = require("./keystroke");
 
 // This Mac's two layouts, key by key: Austrian and Russian – PC.
 // A character typed in the wrong one is the other side of the same key.
@@ -143,14 +144,7 @@ class Layout {
   }
 
   keys(letter) {
-    return new Promise((resolve) => {
-      execFile(
-        "/usr/bin/osascript",
-        ["-e", `tell application "System Events" to keystroke "${letter}" using command down`],
-        { timeout: 2000 },
-        () => resolve()
-      );
-    });
+    return keystroke.command(letter);
   }
 
   async pasted() {

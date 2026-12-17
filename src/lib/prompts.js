@@ -1,6 +1,6 @@
 const { clipboard } = require("electron");
-const { execFile } = require("child_process");
 const workspace = require("./workspace");
+const keystroke = require("./keystroke");
 
 // Prompts: a library of prompts as plain files, ~/Documents/Koveh Desk/Prompts/<name>.md.
 // Copy one, or give it a global shortcut that pastes it into the app in front. {{clipboard}}
@@ -117,7 +117,7 @@ class Prompts {
     clipboard.writeText(this.fill(text));
     if (paste) {
       setTimeout(() => {
-        execFile("/usr/bin/osascript", ["-e", 'tell application "System Events" to keystroke "v" using command down'], () => {});
+        keystroke.command("v");
       }, 120);
     }
     return { ok: true };

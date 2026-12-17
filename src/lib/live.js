@@ -144,6 +144,11 @@ class LiveSession {
       }
     });
     proc.stderr.on("data", () => {});
+    // Without the speech runtime spawn fails with ENOENT; unhandled, that would crash Desk.
+    proc.on("error", (error) => {
+      if (this.proc === proc) this.proc = null;
+      this.push({ type: "segment", k: 0, start: 0, final: false, text: error.code === "ENOENT" ? "Parakeet is not installed. Open Desk → Record → Install." : error.message });
+    });
     proc.on("exit", () => {
       if (this.proc === proc) this.proc = null;
     });

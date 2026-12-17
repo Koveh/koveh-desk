@@ -2,11 +2,16 @@ const { clipboard } = require("electron");
 const Anthropic = require("@anthropic-ai/sdk").default;
 const fs = require("fs");
 const path = require("path");
+const claudeCode = require("./claude-code");
 
 // Desk's chat. Claude goes through the Anthropic SDK. OpenAI and Grok use the same
 // chat-completions stream. The conversation is kept on disk with each assistant turn's
 // full content, because a later Claude request must pass those blocks back unchanged.
+// "claude-code" models run through the signed-in Claude Code CLI, on the user's own Claude plan.
 const MODELS = [
+  { id: "cc-opus", label: "Claude Opus 5.5 · Claude Code", provider: "claude-code", model: "claude-opus-5-5" },
+  { id: "cc-sonnet", label: "Claude Sonnet 5.5 · Claude Code", provider: "claude-code", model: "claude-sonnet-5-5" },
+  { id: "cc-haiku", label: "Claude Haiku 5.5 · Claude Code", provider: "claude-code", model: "claude-haiku-5-5" },
   { id: "gpt-6.2-astra", label: "GPT-6.2 Astra", provider: "openai", url: "https://api.openai.com/v1/chat/completions" },
   { id: "gpt-6.2-sol", label: "GPT-6.2 Sol", provider: "openai", url: "https://api.openai.com/v1/chat/completions" },
   { id: "gpt-6.1-terra", label: "GPT-6.1 Terra", provider: "openai", url: "https://api.openai.com/v1/chat/completions" },
@@ -34,6 +39,7 @@ const RETIRED = {
 // Server-side refusal fallback ("default" routes by refusal category). Sonnet 5.5 accepts only
 // this form on the Claude API; Haiku 5.5 has none.
 const FALLBACK_MODELS = new Set(["claude-opus-5-5", "claude-sonnet-5-5"]);
+const NO_MODEL = "No model yet. Sign in to Claude Code, or add an OpenAI, Claude or Grok key in Settings.";
 const SYSTEM =
   "You are the assistant inside Koveh Desk, a small macOS utility app. Be direct and concise; " +
   "answer in the language the user writes in. When a meeting transcript, clipboard text or clipboard history is " +
@@ -71,7 +77,7 @@ class ChatSession {
       const blocks = typeof m.content === "string" ? [{ type: "text", text: m.content }] : m.content;
       if (m.role === "user") {
         const texts = blocks.filter((b) => b.type === "text");
-        return { role: "user", text: texts[texts.length - 1]?.text || "", attached: m.attached || [] };
+        return { role: "user", text: texts[texts.length - 1]?.text || "", attached: m.attached || [], thumb: m.thumb || "" };
       }
       return {
         role: "assistant",
@@ -81,17 +87,24 @@ class ChatSession {
     });
   }
 
-  // The saved model, if its key is present. Otherwise the first model whose key is saved.
+  usable(model) {
+    return model.provider === "claude-code" ? claudeCode.available() : Boolean(this.keys.get(model.provider));
+  }
+
+  // The saved model, if it can be used. A Claude model without a key moves to the same model in
+  // Claude Code; anything else falls back to the first usable one.
   chosen() {
     const savedId = RETIRED[this.prefs().chatModel] || this.prefs().chatModel;
     const saved = MODELS.find((m) => m.id === savedId);
-    if (saved && this.keys.get(saved.provider)) return saved;
-    return MODELS.find((m) => this.keys.get(m.provider)) || null;
+    if (saved && this.usable(saved)) return saved;
+    const twin = saved && MODELS.find((m) => m.provider === "claude-code" && m.model === saved.id);
+    if (twin && this.usable(twin)) return twin;
+    return MODELS.find((m) => this.usable(m)) || null;
   }
 
   status() {
     const chosen = this.chosen();
-    const models = MODELS.filter((m) => this.keys.get(m.provider));
+    const models = MODELS.filter((m) => this.usable(m));
     return {
       messages: this.view(),
       busy: Boolean(this.stream),
@@ -125,6 +138,7 @@ class ChatSession {
     if (this.stream || !String(text || "").trim()) return this.status();
     const content = [];
     const attached = [];
+    let thumb = "";
     if (attach && attach.live) {
       const live = this.liveText();
       if (live) {
@@ -137,6 +151,13 @@ class ChatSession {
       if (clip) {
         content.push({ type: "text", text: `<clipboard>\n${clip}\n</clipboard>` });
         attached.push("Clipboard");
+      } else {
+        const img = clipboardImage();
+        if (img) {
+          content.push(img.block);
+          thumb = img.thumb;
+          attached.push("Clipboard image");
+        }
       }
     }
     if (attach && attach.history && this.clipHistory) {
@@ -155,7 +176,7 @@ class ChatSession {
       }
     }
     content.push({ type: "text", text: String(text).trim() });
-    this.messages.push({ role: "user", content, attached });
+    this.messages.push({ role: "user", content, attached, ...(thumb ? { thumb } : {}) });
     this.save();
     emit({ type: "start" });
 
@@ -163,11 +184,12 @@ class ChatSession {
     if (!model) {
       this.messages.pop();
       this.save();
-      emit({ type: "error", message: "No API key yet. Add OpenAI, Claude, or Grok in API keys.", text });
+      emit({ type: "error", message: NO_MODEL, text });
       return this.status();
     }
     try {
-      if (model.provider === "anthropic") await this.sendClaude(model.id, emit);
+      if (model.provider === "claude-code") await this.sendClaudeCode(model, emit);
+      else if (model.provider === "anthropic") await this.sendClaude(model.id, emit);
       else await this.sendCompatible(model, emit);
     } catch (error) {
       if (error instanceof Anthropic.APIUserAbortError || error.name === "AbortError") {
@@ -182,6 +204,22 @@ class ChatSession {
       this.stream = null;
     }
     return this.status();
+  }
+
+  async sendClaudeCode(model, emit) {
+    const req = claudeCode.ask({
+      model: model.model,
+      effort: this.prefs().chatEffort || "medium",
+      system: SYSTEM,
+      content: claudeCode.flatten(this.messages),
+      onText: (text) => emit({ type: "delta", text }),
+    });
+    this.stream = req;
+    const text = await req.done;
+    if (!text) throw new Error("Claude Code sent an empty answer. Try again.");
+    this.messages.push({ role: "assistant", content: [{ type: "text", text }] });
+    this.save();
+    emit({ type: "done" });
   }
 
   async sendClaude(modelId, emit) {
@@ -219,7 +257,9 @@ class ChatSession {
       role: m.role,
       content: typeof m.content === "string"
         ? m.content
-        : m.content.filter((b) => b.type === "text").map((b) => b.text).join("\n"),
+        : m.content.some((b) => b.type === "image")
+          ? m.content.map((b) => compatibleBlock(b, model.wire === "responses"))
+          : m.content.filter((b) => b.type === "text").map((b) => b.text).join("\n"),
     }));
     const responses = model.wire === "responses";
     const body = responses
@@ -273,7 +313,7 @@ class ChatSession {
   // a JSON array in and out, same order and length.
   async translateTexts(texts, target) {
     const model = this.chosen();
-    if (!model) throw new Error("No AI key. Add one in Settings.");
+    if (!model) throw new Error(NO_MODEL);
     const names = { en: "English", ru: "Russian", uk: "Ukrainian", de: "German", fr: "French", es: "Spanish", it: "Italian", pt: "Portuguese", tr: "Turkish", pl: "Polish", "zh-Hans": "Simplified Chinese", ja: "Japanese", ko: "Korean", ar: "Arabic" };
     const instruction =
       `Translate each string in the JSON array into ${names[target] || target}. These are lines read off a screen ` +
@@ -281,7 +321,10 @@ class ChatSession {
       "and anything already in the target language unchanged. Reply with only a JSON array of strings: same length, same order.";
     const input = JSON.stringify(texts);
     let raw = "";
-    if (model.provider === "anthropic") {
+    if (model.provider === "claude-code") {
+      // Haiku whatever Chat uses: you are waiting in front of the screen, and these are short lines.
+      raw = await claudeCode.ask({ model: "claude-haiku-5-5", effort: "low", system: instruction, content: [{ type: "text", text: input }] }).done;
+    } else if (model.provider === "anthropic") {
       const params = {
         model: model.id,
         max_tokens: 16000,
@@ -326,7 +369,8 @@ class ChatSession {
 
   async test() {
     const model = this.chosen();
-    if (!model) return { ok: false, message: "No API key yet. Add OpenAI, Claude, or Grok in API keys." };
+    if (!model) return { ok: false, message: NO_MODEL };
+    if (model.provider === "claude-code") return claudeCode.loginStatus();
     try {
       if (model.provider === "anthropic") await this.client().models.retrieve(model.id);
       else {
@@ -343,8 +387,32 @@ class ChatSession {
   }
 }
 
+// The copied picture, scaled to what the models use anyway (1568 px on the long side).
+function clipboardImage() {
+  let img = clipboard.readImage();
+  if (img.isEmpty()) return null;
+  const fit = (max) => {
+    const { width, height } = img.getSize();
+    if (Math.max(width, height) <= max) return img;
+    return img.resize(width >= height ? { width: max } : { height: max });
+  };
+  img = fit(1568);
+  return {
+    block: { type: "image", source: { type: "base64", media_type: "image/jpeg", data: img.toJPEG(85).toString("base64") } },
+    thumb: `data:image/jpeg;base64,${fit(480).toJPEG(75).toString("base64")}`,
+  };
+}
+
+// Claude content block -> the OpenAI chat-completions or responses shape.
+function compatibleBlock(b, responses) {
+  if (b.type !== "image") return { type: responses ? "input_text" : "text", text: b.text || "" };
+  const url = `data:${b.source.media_type};base64,${b.source.data}`;
+  return responses ? { type: "input_image", image_url: url } : { type: "image_url", image_url: { url } };
+}
+
 function describe(error, model) {
   const who = model ? model.label : "The model";
+  if (error.name === "ClaudeCodeError") return error.message;
   if (error instanceof Anthropic.APIUserAbortError || error.name === "AbortError") return "Stopped.";
   if (error instanceof Anthropic.AuthenticationError || error.status === 401) return `${who} rejected the API key. Check it in API keys.`;
   if (error instanceof Anthropic.PermissionDeniedError || error.status === 403) return `This key has no access to ${who}.`;
@@ -352,7 +420,7 @@ function describe(error, model) {
   if (error instanceof Anthropic.APIConnectionError) return `No connection for ${who}.`;
   if (error instanceof Anthropic.APIError) return `${who}: ${error.message}`;
   if (/credentials|apiKey|authentication/i.test(String(error && error.message))) {
-    return "No API key yet. Add OpenAI, Claude, or Grok in API keys.";
+    return NO_MODEL;
   }
   return String((error && error.message) || error);
 }

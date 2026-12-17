@@ -26,6 +26,8 @@ function run(bin, args, input, timeout = 120000) {
     const timer = setTimeout(() => child.kill("SIGKILL"), timeout);
     child.stdout.on("data", (c) => { out += c; });
     child.stderr.on("data", (c) => { err += c; });
+    child.on("error", (error) => { clearTimeout(timer); resolve({ code: -1, out: "", err: error.message }); });
+    child.stdin.on("error", () => {}); // the helper may exit before reading
     child.on("close", (code) => { clearTimeout(timer); resolve({ code, out, err: err.trim() }); });
     child.stdin.end(input || "");
   });
@@ -68,10 +70,27 @@ class ScreenTranslator {
     if (!this.settings().enabled) return [];
     const errors = [];
     for (const [mode, key] of Object.entries(KEYS)) {
-      if (globalShortcut.register(key, () => this.translate(mode))) this.registered.push(key);
+      if (globalShortcut.register(key, () => this.fromKey(mode))) this.registered.push(key);
       else errors.push(key);
     }
     return errors;
+  }
+
+  // From a shortcut Desk's page is not on screen, so a failure gets a small window of its own.
+  async fromKey(mode) {
+    const res = await this.translate(mode);
+    if (res && !res.ok) this.onResult(this.last);
+  }
+
+  // Without Screen Recording macOS hands over only the wallpaper, so "no text" would be misleading.
+  canSee() {
+    const { systemPreferences } = require("electron");
+    return process.platform !== "darwin" || systemPreferences.getMediaAccessStatus("screen") === "granted";
+  }
+
+  failed(mode, error) {
+    this.last = { at: Date.now(), mode, blocks: [], translations: [], error };
+    return { ok: false, error };
   }
 
   async appleStatus(target, sample) {
@@ -126,12 +145,12 @@ class ScreenTranslator {
 
   async translate(mode) {
     if (this.busy) return null;
+    if (!this.canSee()) return this.failed(mode, "Desk may not see the screen yet. Open Settings › Access in Koveh Desk, allow Screen & system audio, then restart Desk.");
     this.busy = true;
     const want = this.settings();
     if (want.engine === "apple" && (await this.appleStatus(want.target)) !== "installed") {
       this.busy = false;
-      this.last = { at: Date.now(), mode, blocks: [], translations: [], error: "This language is not downloaded for Apple Translation. Download it in System Settings › General › Language & Region › Translation Languages, or switch the engine to Auto or AI." };
-      return { ok: false, error: this.last.error };
+      return this.failed(mode, "This language is not downloaded for Apple Translation. Download it in System Settings › General › Language & Region › Translation Languages, or switch the engine to Auto or AI.");
     }
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "koveh-tr-"));
     const png = path.join(dir, "shot.png");
@@ -147,8 +166,9 @@ class ScreenTranslator {
       if (ocr.code !== 0) throw new Error(`Could not read the text: ${ocr.err || ocr.code}`);
       const parsed = JSON.parse(ocr.out);
       const blocks = parsed.blocks || [];
+      if (!blocks.length) throw new Error("No text found in that part of the screen.");
       const s = this.settings();
-      const tr = blocks.length ? await this.translateTexts(blocks.map((b) => b.text), s.engine, s.target) : { engine: "", out: [] };
+      const tr = await this.translateTexts(blocks.map((b) => b.text), s.engine, s.target);
       // A smaller JPEG for the window; the PNG of a Retina screen is tens of MB.
       const jpg = path.join(dir, "shot.jpg");
       execFileSync("/usr/bin/sips", ["-s", "format", "jpeg", "-s", "formatOptions", "82", png, "--out", jpg], { stdio: "ignore" });
@@ -167,8 +187,7 @@ class ScreenTranslator {
       this.onResult(this.last);
       return { ok: true };
     } catch (error) {
-      this.last = { at: Date.now(), mode, blocks: [], translations: [], error: String(error.message || error) };
-      return { ok: false, error: this.last.error };
+      return this.failed(mode, String(error.message || error));
     } finally {
       this.busy = false;
       fs.rmSync(dir, { recursive: true, force: true });

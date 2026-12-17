@@ -27,6 +27,7 @@ function runJson(args) {
     let err = "";
     proc.stdout.on("data", (c) => (out += c));
     proc.stderr.on("data", (c) => (err += c));
+    proc.on("error", () => resolve({ ok: false, error: "The speech runtime is not installed." }));
     proc.on("exit", () => {
       const last = out.trim().split("\n").pop();
       try {
@@ -242,6 +243,10 @@ class SoundTrigger {
       }
     });
     proc.stderr.on("data", (c) => (err = (err + c).slice(-2000)));
+    proc.on("error", () => {
+      if (this.proc === proc) this.proc = null;
+      this.error = "The speech runtime is not installed.";
+    });
     proc.on("exit", () => {
       if (this.proc !== proc) return; // stopped on purpose
       this.proc = null;

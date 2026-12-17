@@ -25,6 +25,13 @@ DEST="${HOME_DIR}/Applications/Koveh Desk.app"
 rm -rf "${DEST}"
 ditto "${APP}" "${DEST}"
 
+# Sign as com.koveh.desk, with a requirement on the id rather than the hash. An unsigned copy is
+# "Electron" to macOS: Local Network (TV search) stays blocked whatever System Settings says, and
+# Accessibility / Screen Recording reset on every update. See src/lib/selfsign.js.
+xattr -cr "${DEST}"
+codesign --force --deep --sign - "${DEST}"
+codesign --force --sign - -r='designated => identifier "com.koveh.desk"' "${DEST}"
+
 DESK="${HOME_DIR}/Desktop/Koveh Desk.app"
 rm -rf "${DESK}"
 ln -s "${DEST}" "${DESK}"

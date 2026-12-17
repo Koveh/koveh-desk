@@ -45,7 +45,7 @@ class MacPackager {
     fs.mkdirSync(path.join(payload, "src", "lib"), { recursive: true });
     fs.writeFileSync(
       path.join(payload, "package.json"),
-      `${JSON.stringify({ name: "koveh-desk", version: "0.1.0", main: "src/main.js" }, null, 2)}\n`
+      `${JSON.stringify({ name: "koveh-desk", version: require("../package.json").version, main: "src/main.js" }, null, 2)}\n`
     );
     fs.copyFileSync(path.join(this.root, "src", "main.js"), path.join(payload, "src", "main.js"));
     fs.copyFileSync(
@@ -62,10 +62,15 @@ class MacPackager {
       path.join(payload, "src", "gaze"),
     ]);
     // Native helpers compiled on first run (clang): keep-awake, layout switch, clipboard.
-    for (const dir of ["awake", "layout", "clip", "screen"]) {
+    for (const dir of ["awake", "layout", "clip", "screen", "calendar", "tv"]) {
       if (fs.existsSync(path.join(this.root, "src", dir))) {
         this.runCmd("ditto", [path.join(this.root, "src", dir), path.join(payload, "src", dir)]);
       }
+    }
+    // Speech scripts: src/lib/speech-setup.js puts them into ~/.koveh-drop on a new Mac.
+    fs.mkdirSync(path.join(payload, "src", "asr"), { recursive: true });
+    for (const name of ["engines.py", "live.py", "transcribe.py"]) {
+      fs.copyFileSync(path.join(this.root, "scripts", "asr", name), path.join(payload, "src", "asr", name));
     }
     for (const name of fs.readdirSync(path.join(this.root, "src", "lib"))) {
       fs.copyFileSync(
@@ -74,7 +79,7 @@ class MacPackager {
       );
     }
     fs.mkdirSync(path.join(payload, "assets"), { recursive: true });
-    for (const name of ["tray.png", "tray@2x.png"]) {
+    for (const name of ["tray.png", "tray@2x.png", "tvTemplate.png", "tvTemplate@2x.png", "tvOnTemplate.png", "tvOnTemplate@2x.png"]) {
       fs.copyFileSync(path.join(this.root, "assets", name), path.join(payload, "assets", name));
     }
     this.runCmd("ditto", [fs.realpathSync(path.join(this.root, "out")), path.join(payload, "out")]); // out may be a symlink to out.nosync
@@ -186,6 +191,7 @@ class MacPackager {
     this.plistSet(plist, "CFBundleName", PRODUCT);
     this.plistSet(plist, "CFBundleExecutable", PRODUCT);
     this.plistSet(plist, "CFBundleIdentifier", BUNDLE_ID);
+    for (const key of ["CFBundleShortVersionString", "CFBundleVersion"]) this.plistSet(plist, key, require("../package.json").version);
     this.plistSet(plist, "LSApplicationCategoryType", "public.app-category.utilities");
     this.plistSet(
       plist,
@@ -196,6 +202,15 @@ class MacPackager {
       plist,
       "NSMicrophoneUsageDescription",
       "Koveh Desk records speech drafts on this Mac when you talk."
+    );
+    this.plistSet(plist, "NSCalendarsFullAccessUsageDescription", "Koveh Desk shows your week next to your meetings. Nothing leaves this Mac.");
+    this.plistSet(plist, "NSAppleEventsUsageDescription", "Koveh Desk asks an app to quit when you press Quit in the System page.");
+    // TV mirroring finds smart TVs (SSDP) and streams to them. Without this macOS blocks every
+    // local-network packet from Desk and its helpers ("No route to host") and never asks.
+    this.plistSet(
+      plist,
+      "NSLocalNetworkUsageDescription",
+      "Koveh Desk finds TVs on your Wi-Fi and shows your screen on them."
     );
     spawnSync("/usr/libexec/PlistBuddy", ["-c", "Delete :ElectronAsarIntegrity", plist], {
       encoding: "utf8",

@@ -300,7 +300,11 @@ class CaptureManager {
     proc.stderr.on("data", (chunk) => {
       err = (err + chunk.toString()).slice(-4000);
     });
-    proc.on("exit", (code) => {
+    // "close", not "exit": a missing Python never exits, it only errors, and stderr must be complete.
+    proc.on("error", (error) => {
+      err = error.code === "ENOENT" ? "Parakeet не установлен: Record → Install" : error.message;
+    });
+    proc.on("close", (code) => {
       this.finishJob(code, txt, err);
       this.nextJob();
     });

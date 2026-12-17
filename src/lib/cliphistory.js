@@ -3,6 +3,7 @@ const { execFile, execFileSync, spawn } = require("child_process");
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
+const keystroke = require("./keystroke");
 
 // Full clipboard history, kept forever, plus Raycast's own clipboard history merged in.
 //
@@ -59,6 +60,7 @@ class ClipHistory {
     this.raycast = { state: "idle", error: "", syncedAt: 0, imported: 0 };
     this.raycastTimer = null;
     this.ownWrite = 0;
+    this.thumbs = new Map(); // id -> small data: URL, so the pane's polling does not decrypt again
   }
 
   settings() {
@@ -386,12 +388,20 @@ class ClipHistory {
     let rows = items;
     if (kind) rows = rows.filter((i) => i.kind === kind);
     if (q) rows = rows.filter((i) => i.text.toLowerCase().includes(q) || (i.app || "").toLowerCase().includes(q));
+    const pinned = this.sorted().filter((i) => i.pinned).map((i) => this.row(i, true));
+    const unpinned = rows.filter((i) => !i.pinned);
+    const off = Math.max(0, Number(offset) || 0);
+    const lim = Math.max(1, Math.min(500, Number(limit) || 100));
+    const page = unpinned.slice(off, off + lim).map((i) => this.row(i, false));
     return {
       ...this.status(),
-      total: rows.length,
+      total: unpinned.length,
+      offset: off,
+      limit: lim,
+      hasMore: off + page.length < unpinned.length,
       locked,
-      items: rows.filter((i) => !i.pinned).slice(offset, offset + limit).map((i) => this.row(i, false)),
-      pinned: this.sorted().filter((i) => i.pinned).map((i) => this.row(i, true)),
+      items: page,
+      pinned,
     };
   }
 
@@ -406,7 +416,28 @@ class ClipHistory {
       pinned: Boolean(i.pinned),
       text: full || i.text.length <= 600 ? i.text : i.text.slice(0, 600) + "…",
       long: !full && i.text.length > 600,
+      thumb: i.kind === "image" ? this.thumb(i.id) : "",
     };
+  }
+
+  // Preview of a saved picture. Only called for rows the pane may show. Raycast images have no
+  // file here, and an unreadable one shows as text only.
+  thumb(id) {
+    if (this.thumbs.has(id)) return this.thumbs.get(id);
+    let url = "";
+    try {
+      const b64 = safeStorage.decryptString(fs.readFileSync(path.join(this.imgDir, `${id}.bin`)));
+      const img = nativeImage.createFromBuffer(Buffer.from(b64, "base64"));
+      const { width, height } = img.getSize();
+      if (width && height) {
+        const small = Math.max(width, height) <= 480 ? img : img.resize(width >= height ? { width: 480 } : { height: 480 });
+        url = small.toDataURL();
+      }
+    } catch (_error) {
+      // no preview
+    }
+    this.thumbs.set(id, url);
+    return url;
   }
 
   canSee(id) {
@@ -446,7 +477,7 @@ class ClipHistory {
     const { app } = require("electron");
     app.hide();
     setTimeout(() => {
-      execFile("/usr/bin/osascript", ["-e", 'tell application "System Events" to keystroke "v" using command down'], () => {});
+      keystroke.command("v");
     }, 180);
     return true;
   }
@@ -454,6 +485,7 @@ class ClipHistory {
   remove(id) {
     if (!this.items.has(id) || !this.canSee(id)) return false;
     this.append({ id, deleted: true });
+    this.thumbs.delete(id);
     fs.rmSync(path.join(this.imgDir, `${id}.bin`), { force: true });
     return true;
   }
