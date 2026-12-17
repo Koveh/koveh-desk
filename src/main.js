@@ -38,6 +38,7 @@ const { TvMirror } = require("./lib/tv");
 const { TvBar } = require("./lib/tv-bar");
 const syspanes = require("./lib/syspanes");
 const { Permissions } = require("./lib/perms");
+const claudeCode = require("./lib/claude-code");
 const selfsign = require("./lib/selfsign");
 const { VpnManager } = require("./lib/vpn");
 
@@ -618,6 +619,12 @@ function registerIpc() {
     return clip.status();
   });
   ipcMain.handle("chat:status", () => chat.status());
+  ipcMain.handle("claude:status", () => claudeCode.loginStatus());
+  ipcMain.handle("claude:connect", async () => {
+    const file = claudeCode.loginScript(app.getPath("userData"));
+    if (!file) return shell.openExternal("https://code.claude.com/docs/en/setup");
+    return shell.openPath(file);
+  });
   ipcMain.handle("chat:send", (event, text, attach) =>
     chat.send(text, attach, (msg) => {
       if (!event.sender.isDestroyed()) event.sender.send("chat:event", msg);

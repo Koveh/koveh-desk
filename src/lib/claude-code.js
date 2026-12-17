@@ -106,15 +106,27 @@ function flatten(messages) {
 function loginStatus() {
   const bin = binary();
   return new Promise((resolve) => {
-    if (!bin) return resolve({ ok: false, message: "Claude Code is not installed on this Mac." });
+    if (!bin) return resolve({ ok: false, installed: false, plan: "", message: "Claude Code is not installed on this Mac." });
     execFile(bin, ["auth", "status"], { env: cleanEnv(), timeout: 20000 }, (_error, stdout) => {
       let s = {};
       try { s = JSON.parse(stdout); } catch (_e) { /* signed out or an old CLI */ }
       resolve(s.loggedIn
-        ? { ok: true, message: `Claude Code is signed in${s.subscriptionType ? ` (${s.subscriptionType} plan)` : ""}.` }
-        : { ok: false, message: "Claude Code is signed out. Run `claude` in Terminal and sign in." });
+        ? { ok: true, installed: true, plan: s.subscriptionType || "", message: `Claude Code is signed in${s.subscriptionType ? ` (${s.subscriptionType} plan)` : ""}.` }
+        : { ok: false, installed: true, plan: "", message: "Claude Code is signed out. Run `claude` in Terminal and sign in." });
     });
   });
 }
 
-module.exports = { ask, available: () => Boolean(binary()), flatten, loginStatus };
+/**
+ * Claude Code's own sign-in, in a Terminal window: it opens the browser and may ask for a code.
+ * Desk sees neither the code nor the login. Returns the file to open.
+ */
+function loginScript(dir, bin = binary()) {
+  if (!bin) return "";
+  const file = path.join(dir, "Connect Claude.command");
+  const quoted = `'${bin.replace(/'/g, "'\\''")}'`;
+  fs.writeFileSync(file, `#!/bin/bash\nclear\necho "Sign in to Claude in the browser window that opens."\n${quoted} auth login --claudeai && echo "Connected. You can close this window."\n`, { mode: 0o700 });
+  return file;
+}
+
+module.exports = { ask, available: () => Boolean(binary()), flatten, loginScript, loginStatus };

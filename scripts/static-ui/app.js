@@ -384,6 +384,8 @@ class DeskApp {
     this.onName = null;
     this.onKey = "";
     this.perms = [];
+    this.claude = null; // { ok, installed, plan } of the Claude plan login
+    this.claudeBusy = false;
     this.permsBusy = false;
     this.signature = null;
     this.sigError = "";
@@ -1007,7 +1009,7 @@ class DeskApp {
     if (step === 2) {
       body.splice(0, body.length,
         el("p", { class: "hero-sub" }, [
-          "Optional, only for Chat. Desk stays free; with your own Claude key, Anthropic bills you directly for what you ask. Skip it if you don't need Chat.",
+          "Have Claude Pro or Max? Skip this: after setup, Settings › Claude connects your plan. A key is only for paying per use, billed by Anthropic.",
         ]),
         el("input", {
           class: "field",
@@ -3727,14 +3729,66 @@ class DeskApp {
     ]);
   }
 
+  async loadClaude() {
+    if (this.claudeBusy) return;
+    this.claudeBusy = true;
+    try {
+      [this.claude, this.chat] = await Promise.all([this.desk().claudeStatus(), this.desk().chatStatus()]);
+    } finally {
+      this.claudeBusy = false;
+    }
+    if (!this.editing()) this.render();
+  }
+
+  // The Claude plan (Pro, Max) through Claude Code's login on this Mac.
+  claudeBlock() {
+    const api = this.desk();
+    if (!api || !api.claudeStatus) return null;
+    const c = this.claude;
+    if (!c) this.loadClaude();
+    const inUse = this.chat && /^cc-/.test(this.chat.model || "");
+    const plan = c && c.plan ? `Claude ${c.plan[0].toUpperCase()}${c.plan.slice(1)}` : "Claude plan";
+    const hint = !c
+      ? "Checking…"
+      : !c.installed
+        ? "Needs Claude Code, Anthropic's free app. Install it, then come back and press Connect."
+        : !c.ok
+          ? "Sign in with your Claude account. No API key needed."
+          : inUse
+            ? "Connected. Chat counts toward your plan's limits, not an API key."
+            : "Connected, but Chat is set to another model.";
+    const connect = async () => {
+      await api.claudeConnect();
+      // The sign-in happens in the browser: look again for three minutes.
+      for (let i = 0; i < 36 && !(this.claude && this.claude.ok); i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+        await this.loadClaude();
+      }
+    };
+    return this.groupBlock("Claude", [
+      el("div", { class: "group-row" }, [
+        el("div", { class: "row-main" }, [el("p", {}, [plan]), el("p", { class: "hint" }, [hint])]),
+        el("div", { class: "row", style: "gap:8px;flex-shrink:0" }, [
+          c && c.ok ? el("span", { class: "dot dot-on" }) : null,
+          c && c.ok && !inUse
+            ? el("button", { class: "btn btn-sm btn-primary", type: "button", onClick: async () => { await this.patch({ chatModel: "cc-opus" }); await this.loadClaude(); } }, ["Use in Chat"])
+            : null,
+          c && c.ok && inUse ? el("button", { class: "btn btn-sm", type: "button", onClick: () => { this.tab = "chat"; this.render(); this.pollStatus(); } }, ["Open Chat"]) : null,
+          c && !c.ok ? el("button", { class: "btn btn-sm btn-primary", type: "button", onClick: connect }, [c.installed ? "Connect" : "Get Claude Code"]) : null,
+        ]),
+      ]),
+    ]);
+  }
+
   keysPanel() {
     const list = this.keys;
     const api = this.desk();
     if (!list) return el("p", { class: "muted" }, ["Loading…"]);
     const drop = this.drop && this.drop.config;
     return el("div", { class: "stack" }, [
+      this.claudeBlock(),
       this.groupBlock(
-        "API Keys",
+        "API Keys (optional)",
         list.map((k) =>
           el("div", { class: "group-row" }, [
             el("div", { class: "row-main" }, [

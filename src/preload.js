@@ -113,6 +113,8 @@ contextBridge.exposeInMainWorld("desk", {
   clipSync: () => ipcRenderer.invoke("clip:sync"),
   clipSettings: (patch) => ipcRenderer.invoke("clip:settings", patch),
   chatStatus: () => ipcRenderer.invoke("chat:status"),
+  claudeStatus: () => ipcRenderer.invoke("claude:status"),
+  claudeConnect: () => ipcRenderer.invoke("claude:connect"),
   chatSend: (text, attach) => ipcRenderer.invoke("chat:send", text, attach),
   chatCancel: () => ipcRenderer.invoke("chat:cancel"),
   chatClear: () => ipcRenderer.invoke("chat:clear"),
