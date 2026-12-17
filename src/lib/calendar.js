@@ -142,7 +142,7 @@ function demo() {
     events: [{ calendar: "a", title: "", start: t, end: t + 60, allDay: false }, { calendar: "b", title: "x", start: t, end: t, allDay: true }],
   }, monday);
   if (out.events.length !== 1 || out.events[0].title !== "Busy" || out.google) throw new Error("shape");
-  if (!isGoogle("daniil@gmail.com", "iCloud")) throw new Error("google");
+  if (!isGoogle("user@gmail.com", "iCloud")) throw new Error("google");
   if (isGoogle("University", "iCloud")) throw new Error("not google");
   if (colorOf("#0088FFFF") !== "#0088FF") throw new Error("color");
   console.log("calendar ok");
