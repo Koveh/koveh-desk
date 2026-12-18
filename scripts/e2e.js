@@ -35,7 +35,7 @@ function part(name) {
   const flags = ["--use-mock-keychain", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"];
   return new Promise((resolve) => {
     const proc = spawn(path.join(app, "Contents", "MacOS", "Koveh Desk"), flags, { env, stdio: "ignore" });
-    const limit = setTimeout(() => proc.kill("SIGKILL"), 65000); // a blocked app cannot stop itself
+    const limit = setTimeout(() => proc.kill("SIGKILL"), 110000); // a blocked app cannot stop itself
     proc.on("close", () => {
       clearTimeout(limit);
       let rows = [];

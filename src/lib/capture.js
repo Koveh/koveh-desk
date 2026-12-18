@@ -39,8 +39,9 @@ function run(cmd, args) {
 }
 
 class CaptureManager {
-  constructor({ hud, dropHud, prefs, userData, srcRoot }) {
+  constructor({ hud, dropHud, prefs, userData, srcRoot, openAccess }) {
     this.hud = hud;
+    this.openAccess = openAccess || (() => shell.openExternal(SCREEN_SETTINGS)); // Desk's Settings › Access
     this.dropHud = dropHud;
     this.prefs = prefs;
     this.userData = userData;
@@ -160,7 +161,18 @@ class CaptureManager {
     const title = `Meeting ${stamp(startedAt)}`;
     const dir = path.join(RECORDINGS, title);
     fs.mkdirSync(dir, { recursive: true });
-    const proc = spawn(bin, [path.join(dir, "system.m4a"), path.join(dir, "mic.m4a")], { stdio: ["pipe", "pipe", "pipe"] });
+    const screenOk = this.screenAllowed();
+    const micOk = systemPreferences.getMediaAccessStatus("microphone") !== "denied";
+    if (!micOk && !screenOk) {
+      fs.rmSync(dir, { recursive: true, force: true });
+      this.error("rec", "Запись не началась", "нет доступа к микрофону и экрану: Desk → Settings → Access");
+      this.openAccess();
+      return;
+    }
+    // Without Screen Recording only the microphone is recorded: your voice, not the other side.
+    const flags = screenOk ? [] : ["--mic-only"];
+    const proc = spawn(bin, [path.join(dir, "system.m4a"), path.join(dir, "mic.m4a"), ...flags], { stdio: ["pipe", "pipe", "pipe"] });
+    proc.on("error", () => {}); // reported by "exit" below
     const rec = { proc, dir, title, startedAt: startedAt.getTime(), out: "", err: "", started: false, lanes: {}, paused: false, pausedTotal: 0 };
     this.recording = rec;
     let partial = "";
@@ -174,11 +186,12 @@ class CaptureManager {
           rec.lanes[lane[1]] = { name: lane[1], pcm: path.join(dir, `${lane[1]}.pcm`), start: Number(lane[2]) };
           this.events.emit("lane", rec, rec.lanes[lane[1]]);
         }
+        if (line.startsWith("mic-only")) rec.micOnly = true;
         if (line === "started" && !rec.started) {
           rec.started = true;
           rec.startedAt = Date.now();
           if (this.livePanel) this.hud.hide("rec", 0);
-          else this.hud.show("rec", { mode: "rec", label: "Запись", detail: "⌃⌘4 — стоп", startedAt: rec.startedAt, sound: "open" });
+          else this.hud.show("rec", { mode: "rec", label: rec.micOnly ? "Запись · только микрофон" : "Запись", detail: rec.micOnly ? "без звука экрана · ⌃⌘4 — стоп" : "⌃⌘4 — стоп", startedAt: rec.startedAt, sound: "open" });
         }
       }
     });
@@ -188,11 +201,13 @@ class CaptureManager {
     proc.on("exit", (code) => {
       rec.code = code;
       if (rec.started || this.recording !== rec) return;
-      // Died before capture began: almost always a missing Screen Recording / Microphone permission.
+      // Died before capture began: say what the recorder said, in words.
       this.recording = null;
       fs.rmSync(dir, { recursive: true, force: true });
-      this.error("rec", "Запись не началась", "дай доступ к записи экрана и микрофону");
-      shell.openExternal(SCREEN_SETTINGS);
+      const why = rec.err.trim().split("\n").pop() || `code ${code}`;
+      const access = /no-microphone-access|not authorized|denied|TCC|permission/i.test(why);
+      this.error("rec", "Запись не началась", /no-microphone-access/.test(why) ? "нет доступа к микрофону: Desk → Settings → Access" : why.replace(/^cannot start: /, "").slice(0, 120));
+      if (access) this.openAccess();
     });
   }
 

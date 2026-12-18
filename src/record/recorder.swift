@@ -1,6 +1,9 @@
 // Koveh Desk meeting recorder: Mac audio + microphone via ScreenCaptureKit (macOS 15+).
 //
-//   recorder <system.m4a> <mic.m4a>
+//   recorder <system.m4a> <mic.m4a> [--mic-only]
+//
+// Without Screen Recording (or with --mic-only) it records the microphone alone through
+// AVFoundation and prints "mic-only <reason>" first, so dictation and notes still work.
 //
 // Prints "started" once capture runs. "pause" / "resume" on stdin drop the sound in between and
 // shift later timestamps back, so the files continue with no gap. Stops on "stop" from stdin,
@@ -140,18 +143,73 @@ final class Lane {
     }
 }
 
+// The microphone without ScreenCaptureKit: needs only the Microphone permission.
+final class MicOnly: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
+    let session = AVCaptureSession()
+    let lane: Lane
+
+    init(lane: Lane) { self.lane = lane }
+
+    func start(queue: DispatchQueue) throws {
+        guard let device = AVCaptureDevice.default(for: .audio) else {
+            throw NSError(domain: "recorder", code: 4, userInfo: [NSLocalizedDescriptionKey: "No microphone found"])
+        }
+        let input = try AVCaptureDeviceInput(device: device)
+        let output = AVCaptureAudioDataOutput()
+        output.setSampleBufferDelegate(self, queue: queue)
+        guard session.canAddInput(input), session.canAddOutput(output) else {
+            throw NSError(domain: "recorder", code: 5, userInfo: [NSLocalizedDescriptionKey: "The microphone is busy"])
+        }
+        session.addInput(input)
+        session.addOutput(output)
+        session.startRunning()
+        guard session.isRunning else {
+            throw NSError(domain: "recorder", code: 6, userInfo: [NSLocalizedDescriptionKey: "The microphone did not start"])
+        }
+    }
+
+    func captureOutput(_ output: AVCaptureOutput, didOutput buffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        if buffer.isValid { lane.append(buffer) }
+    }
+}
+
 final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
     let system: Lane
     let mic: Lane
     let queue = DispatchQueue(label: "koveh.recorder")
     var stream: SCStream?
+    var micOnly: MicOnly?
 
     init(systemPath: String, micPath: String) {
         system = Lane(name: "system", path: systemPath)
         mic = Lane(name: "mic", path: micPath)
     }
 
-    func start() async throws {
+    func start(micOnly forced: Bool) async throws {
+        if forced || !CGPreflightScreenCaptureAccess() {
+            try startMicOnly(reason: forced ? "asked" : "no-screen-access")
+            return
+        }
+        do {
+            try await startStream()
+        } catch {
+            try startMicOnly(reason: "screen: \(error.localizedDescription)")
+        }
+    }
+
+    private func startMicOnly(reason: String) throws {
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .denied, .restricted:
+            throw NSError(domain: "recorder", code: 7, userInfo: [NSLocalizedDescriptionKey: "no-microphone-access"])
+        default: break
+        }
+        let m = MicOnly(lane: mic)
+        try m.start(queue: queue)
+        micOnly = m
+        print("mic-only \(reason)")
+    }
+
+    private func startStream() async throws {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         guard let display = content.displays.first else { throw NSError(domain: "recorder", code: 1) }
         let config = SCStreamConfiguration()
@@ -201,6 +259,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
         if stopping { return }
         stopping = true
         try? await stream?.stopCapture()
+        micOnly?.session.stopRunning()
         queue.sync {}  // let buffers already in flight land before closing the files
         let sys = await system.finish()
         let mc = await mic.finish()
@@ -218,8 +277,8 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
 }
 
 let args = CommandLine.arguments
-guard args.count == 3 else {
-    FileHandle.standardError.write("usage: recorder <system.m4a> <mic.m4a>\n".data(using: .utf8)!)
+guard args.count == 3 || (args.count == 4 && args[3] == "--mic-only") else {
+    FileHandle.standardError.write("usage: recorder <system.m4a> <mic.m4a> [--mic-only]\n".data(using: .utf8)!)
     exit(64)
 }
 setvbuf(stdout, nil, _IOLBF, 0)
@@ -237,7 +296,7 @@ for sig in [SIGTERM, SIGINT] {
 
 Task {
     do {
-        try await recorder.start()
+        try await recorder.start(micOnly: args.count == 4)
         print("started")
     } catch {
         FileHandle.standardError.write("cannot start: \(error.localizedDescription)\n".data(using: .utf8)!)

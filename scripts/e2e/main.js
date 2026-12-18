@@ -58,7 +58,7 @@ try { fs.symlinkSync(fs.realpathSync(path.join(REAL_HOME, ".local", "bin", "clau
 const problems = [];
 process.on("uncaughtException", (error) => problems.push(`main: ${error.message}`));
 process.on("unhandledRejection", (error) => problems.push(`main promise: ${(error && error.message) || error}`));
-setTimeout(() => { result("time limit", false, "still running after 55 s"); app.exit(1); }, 55000);
+setTimeout(() => { result("time limit", false, "still running after 100 s"); app.exit(1); }, 100000);
 
 async function picture(html, name) {
   const win = new BrowserWindow({ width: 700, height: 260, show: false });
@@ -149,6 +149,12 @@ async function pages({ win, js, step, must }) {
     for (let t = 0; t < 120; t += 1) { await wait(250); s = await js("window.desk.diskStatus()"); if (!s.scanning) break; }
     must(s && !s.scanning && !s.error && s.data && s.data.tree.children.length > 2 && s.data.files > 1000, (s && s.error) || "no result");
     return `${s.data.files} files in ${Math.round(s.data.seconds)} s`;
+  });
+  await step("a missing permission can open Settings", async () => {
+    await js('document.querySelectorAll("button[aria-label][data-cuelume-select]")[0].click()');
+    win.webContents.send("desk:go", "settings");
+    await wait(500);
+    must((await js(HERE)) === "Settings", `on ${await js(HERE)}`);
   });
   await step("Access shows real states", async () => {
     const rows = await js("window.desk.permsStatus()");

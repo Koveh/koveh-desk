@@ -840,6 +840,10 @@ app.whenReady().then(() => {
     prefs: () => settings.load(),
     userData: app.getPath("userData"),
     srcRoot: __dirname,
+    openAccess: () => {
+      showMain();
+      setTimeout(() => sendToPage("desk:go", "settings"), 300);
+    },
   });
   capture.liveText = (rec) => live.finalText(rec);
   try { speechSetup.placeScripts(); } catch (_error) { /* the Record page says what is missing */ }

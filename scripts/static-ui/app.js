@@ -4223,4 +4223,13 @@ class DeskApp {
 
 const app = new DeskApp(document.getElementById("root"));
 window.desk_app = app;
+// Desk itself can open a page: "settings" when a recording needs a permission, "tv" from the menu bar.
+if (window.desk && window.desk.onGo) {
+  window.desk.onGo((id) => {
+    if (id !== "settings" && !COPY[id]) return; // other files' pages handle their own ids
+    app.tab = id;
+    app.render();
+    app.pollStatus();
+  });
+}
 app.boot();
