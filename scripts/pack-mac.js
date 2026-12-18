@@ -69,7 +69,7 @@ class MacPackager {
     }
     // Speech scripts: src/lib/speech-setup.js puts them into ~/.koveh-drop on a new Mac.
     fs.mkdirSync(path.join(payload, "src", "asr"), { recursive: true });
-    for (const name of ["engines.py", "live.py", "transcribe.py"]) {
+    for (const name of ["engines.py", "live.py", "transcribe.py", "trigger.py"]) {
       fs.copyFileSync(path.join(this.root, "scripts", "asr", name), path.join(payload, "src", "asr", name));
     }
     for (const name of fs.readdirSync(path.join(this.root, "src", "lib"))) {

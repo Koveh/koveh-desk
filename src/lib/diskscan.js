@@ -81,8 +81,14 @@ class DiskAnalyzer {
 
   scan(target) {
     if (this.proc) return this.status({ auto: false });
-    const args = [SCRIPT, "scan", ...(target ? ["--path", target] : [])];
-    const proc = spawn("/usr/bin/nice", ["-n", "5", "/usr/bin/python3", "-I", ...args], { stdio: ["ignore", "pipe", "pipe"] });
+    const extra = target ? ["--path", target] : [];
+    // The old Python scanner if it is there, otherwise the built-in one (Desk's own runtime as Node).
+    const proc = fs.existsSync(SCRIPT)
+      ? spawn("/usr/bin/nice", ["-n", "5", "/usr/bin/python3", "-I", SCRIPT, "scan", ...extra], { stdio: ["ignore", "pipe", "pipe"] })
+      : spawn("/usr/bin/nice", ["-n", "10", process.execPath, path.join(__dirname, "diskwalk.js"), CACHE, ...extra], {
+          stdio: ["ignore", "pipe", "pipe"],
+          env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+        });
     this.proc = proc;
     this.progress = 0;
     this.error = "";

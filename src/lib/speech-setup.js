@@ -7,7 +7,7 @@ const path = require("path");
 // it. A new Mac has neither: this puts both in place.
 const HOME = path.join(os.homedir(), ".koveh-drop");
 const PYTHON = path.join(HOME, "asr", "bin", "python");
-const SCRIPTS = ["engines.py", "live.py", "transcribe.py"];
+const SCRIPTS = ["engines.py", "live.py", "transcribe.py", "trigger.py"];
 // Packaged app: src/asr. Source checkout: scripts/asr.
 const SOURCE = [path.join(__dirname, "..", "asr"), path.join(__dirname, "..", "..", "scripts", "asr")];
 const UV = ["/opt/homebrew/bin/uv", "/usr/local/bin/uv", path.join(os.homedir(), ".local", "bin", "uv")];

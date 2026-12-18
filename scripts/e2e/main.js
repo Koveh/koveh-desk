@@ -70,6 +70,15 @@ async function picture(html, name) {
   return image;
 }
 
+// The copies run on the same screen as the person using this Mac: every window they open is see-
+// through and lets clicks pass, so it neither gets in the way nor gets closed by a stray click.
+app.on("browser-window-created", (_e, w) => {
+  w.setOpacity(0);
+  w.setIgnoreMouseEvents(true);
+  w.setFocusable(false);
+  w.on("show", () => w.setOpacity(0));
+});
+
 app.on("web-contents-created", (_e, contents) => {
   contents.on("console-message", (_ev, level, message) => {
     if (level >= 3 && !/Electron Security Warning|^INFO:|xnnpack|GL version|OpenGL error|landmark_projection/i.test(message)) problems.push(`window: ${message.slice(0, 200)}`);
@@ -134,6 +143,13 @@ async function pages({ win, js, step, must }) {
     must(s && s.apps.length > 5 && s.memory.used_gb > 1 && s.apps[0].mem_mb > 50, JSON.stringify(s && s.memory));
     return `${s.apps.length} apps, ${s.memory.used_gb} of ${s.memory.total_gb} GB`;
   });
+  await step("Disk scan finishes", async () => {
+    await js("window.desk.diskScan()");
+    let s = null;
+    for (let t = 0; t < 120; t += 1) { await wait(250); s = await js("window.desk.diskStatus()"); if (!s.scanning) break; }
+    must(s && !s.scanning && !s.error && s.data && s.data.tree.children.length > 2 && s.data.files > 1000, (s && s.error) || "no result");
+    return `${s.data.files} files in ${Math.round(s.data.seconds)} s`;
+  });
   await step("Access shows real states", async () => {
     const rows = await js("window.desk.permsStatus()");
     const state = Object.fromEntries(rows.map((r) => [r.id, r.state]));
@@ -181,6 +197,12 @@ async function features({ js, must, step }) {
       const d = await js("window.desk.stData()");
       must(/open/i.test(d.translations.join(" ")) && /delete/i.test(d.translations.join(" ")), JSON.stringify(d.translations));
       return d.translations.join(" / ");
+    }),
+    step("Sound trigger hears its sound and nothing else", async () => {
+      const py = path.join(OUT, ".koveh-drop/asr/bin/python");
+      const { stdout } = await promisify(execFile)(py, [path.join(__dirname, "scripts-e2e", "trigger_check.py"), path.join(__dirname, "src", "asr", "trigger.py")], { timeout: 40000 });
+      must(stdout.trim().split("\n").filter(Boolean).length === 2, `fired: ${JSON.stringify(stdout.trim())}`);
+      return "2 of 2 whistles, no false alarms";
     }),
     step("Parakeet transcribes speech", async () => {
       const aiff = path.join(OUT, "say.aiff");

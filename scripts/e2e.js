@@ -19,6 +19,8 @@ const copied = spawnSync("/bin/cp", ["-Rc", source, app]);
 if (copied.status !== 0) throw new Error(`copy failed: ${copied.stderr}`);
 const payload = path.join(app, "Contents", "Resources", "app");
 fs.copyFileSync(path.join(__dirname, "e2e", "main.js"), path.join(payload, "e2e-main.js"));
+fs.mkdirSync(path.join(payload, "scripts-e2e"), { recursive: true });
+fs.copyFileSync(path.join(__dirname, "e2e", "trigger_check.py"), path.join(payload, "scripts-e2e", "trigger_check.py"));
 const pkg = JSON.parse(fs.readFileSync(path.join(payload, "package.json"), "utf8"));
 fs.writeFileSync(path.join(payload, "package.json"), JSON.stringify({ ...pkg, main: "e2e-main.js" }));
 
